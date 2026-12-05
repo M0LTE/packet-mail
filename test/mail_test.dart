@@ -145,10 +145,42 @@ void main() {
     expect(
       find.text(
         'GB7RDG: Could not connect. No reply from 192.168.1.20. '
-        'Check the address and that you are on the right network.',
+        'Check the address and network.',
       ),
       findsOneWidget,
     );
+    await app.dispose(tester);
+  });
+
+  testWidgets('tapping a failed sync shows the whole problem and tries again', (tester) async {
+    final app = TestApp()..offline = 'No reply from 192.168.1.20.';
+    final c = await seedStation(app, tester);
+    await app.pump(tester);
+    await settleAll(app, tester);
+    final before = app.bbs.connects;
+    await tester.tap(find.byKey(const ValueKey('sync-status')));
+    await settleAll(app, tester);
+    final full = find.byKey(ValueKey('sync-problem-$c'));
+    expect(full, findsOneWidget);
+    expect(
+      tester.widget<Text>(full).data,
+      'Could not connect. No reply from 192.168.1.20. Check the address and network.',
+    );
+    await tester.tap(find.byKey(ValueKey('sync-problem-retry-$c')));
+    await settleAll(app, tester);
+    expect(full, findsNothing);
+    expect(app.bbs.connects, before + 1);
+    await app.dispose(tester);
+  });
+
+  testWidgets('a working status bar does not open anything when tapped', (tester) async {
+    final app = TestApp();
+    await seedStation(app, tester);
+    await app.pump(tester);
+    await settleAll(app, tester);
+    await tester.tap(find.byKey(const ValueKey('sync-status')));
+    await settleAll(app, tester);
+    expect(find.text('Try again'), findsNothing);
     await app.dispose(tester);
   });
 

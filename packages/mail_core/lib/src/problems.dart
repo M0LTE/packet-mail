@@ -27,7 +27,7 @@ String describeConnectionProblem(Object e, {required String host, required int p
       _ => 'Something went wrong reaching $host: $e',
     };
 
-String _noReply(String host) => 'No reply from $host. Check the address and that you are on the right network.';
+String _noReply(String host) => 'No reply from $host. Check the address and network.';
 
 String _socketProblem(SocketException e, String host, int port) {
   final m = '${e.message} ${e.osError?.message ?? ''}'.toLowerCase();

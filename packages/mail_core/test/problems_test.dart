@@ -13,9 +13,9 @@ void main() {
     expect(describe(const SocketException('x', osError: OSError('Connection refused', 111))),
         'Nothing answered on port 8011 at bbs.lan. Check the port and that the BBS is running.');
     expect(describe(const SocketException('Connection timed out')),
-        'No reply from bbs.lan. Check the address and that you are on the right network.');
+        'No reply from bbs.lan. Check the address and network.');
     expect(describe(TimeoutException('slow')),
-        'No reply from bbs.lan. Check the address and that you are on the right network.');
+        'No reply from bbs.lan. Check the address and network.');
     expect(describe(const SocketException('x', osError: OSError('No route to host', 113))),
         'There is no way to reach bbs.lan from here. Check you are on the right network.');
   });

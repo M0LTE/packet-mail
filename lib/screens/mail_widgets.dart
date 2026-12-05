@@ -2,11 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mail_core/mail_core.dart';
 
 import '../message_format.dart';
 import '../providers.dart';
 import '../sync.dart';
 import '../theme.dart';
+import 'connections_screen.dart';
+import 'layout.dart';
 import 'selection.dart';
 
 /// A callsign in a small rubber-stamp box, tilted a little. Faded once read.
@@ -39,7 +42,8 @@ class CallsignStamp extends StatelessWidget {
   }
 }
 
-/// One slim line: what sync is doing now, or how the last one went.
+/// One slim line: what sync is doing now, or how the last one went. When a
+/// sync failed, tapping it shows the whole problem and what to do about it.
 class SyncStatusBar extends ConsumerWidget {
   const SyncStatusBar({super.key});
 
@@ -75,7 +79,7 @@ class SyncStatusBar extends ConsumerWidget {
                 .trim();
     }
 
-    return Container(
+    final bar = Container(
       key: const ValueKey('sync-status'),
       width: double.infinity,
       decoration: const BoxDecoration(
@@ -104,6 +108,18 @@ class SyncStatusBar extends ConsumerWidget {
         ],
       ),
     );
+    if (!problem) return bar;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => showModalBottomSheet<void>(
+        context: context,
+        useRootNavigator: true,
+        backgroundColor: Logbook.paper,
+        showDragHandle: true,
+        builder: (_) => const _SyncProblemSheet(),
+      ),
+      child: bar,
+    );
   }
 
   static String _time(DateTime at) {
@@ -113,6 +129,67 @@ class SyncStatusBar extends ConsumerWidget {
     if (t.year == now.year && t.month == now.month && t.day == now.day) return 'at $hm';
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     return '${t.day} ${months[t.month - 1]} $hm';
+  }
+}
+
+/// Each connection whose last sync failed, with the whole message and a way
+/// to try again or fix the connection.
+class _SyncProblemSheet extends ConsumerWidget {
+  const _SyncProblemSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final syncing = ref.watch(syncingProvider);
+    final failed = [
+      for (final c in ref.watch(connectionsProvider).value ?? const <Connection>[])
+        if (!syncing.contains(c.id) && syncFailed(c.lastSyncResult)) c,
+    ];
+    // The sheet closes first, so open the next screen from below it.
+    final below = Navigator.of(context, rootNavigator: true).context;
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (failed.isEmpty) Text('Checking again...', style: text.bodyMedium?.copyWith(color: Logbook.inkSoft)),
+            for (final c in failed) ...[
+              Text(c.name, style: text.titleMedium?.calls),
+              const SizedBox(height: 4),
+              Text(
+                c.lastSyncResult!,
+                key: ValueKey('sync-problem-${c.id}'),
+                style: text.bodyMedium?.copyWith(color: Logbook.stampRed),
+              ),
+              Row(
+                children: [
+                  TextButton(
+                    key: ValueKey('sync-problem-retry-${c.id}'),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      ref.read(syncingProvider.notifier).sync(c.id);
+                    },
+                    child: const Text('Try again'),
+                  ),
+                  TextButton(
+                    key: ValueKey('sync-problem-edit-${c.id}'),
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      openSheet<void>(below, (_) => ConnectionEditScreen(connection: c), rootNavigator: true);
+                    },
+                    child: const Text('Edit connection'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }
 
