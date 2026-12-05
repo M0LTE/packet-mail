@@ -6,7 +6,7 @@ Packet Mail gives BBS mail the feel of an ordinary email client: an inbox, outbo
 
 It talks to LinBPQ (BPQMail) over your network, through either its telnet port or its FBB port, and to the mailbox built into an XRouter node through its telnet port. Later connection types may run over the packet network itself, or talk to other BBS software.
 
-**Status:** in testing. On Android, install the APK from the [latest release](https://github.com/m0lte/packet-mail/releases/latest); iPhone builds go to TestFlight testers.
+**Get it:** [App Store](https://apps.apple.com/gb/app/id6827955908) for iPhone and iPad, [Google Play](https://play.google.com/store/apps/details?id=m0lte.packetmail) for Android, or the APK from the [latest release](https://github.com/m0lte/packet-mail/releases/latest).
 
 ## Documents
 
