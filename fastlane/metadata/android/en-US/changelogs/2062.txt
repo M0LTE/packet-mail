@@ -1,0 +1,1 @@
+- When checking for mail fails, tap the message at the bottom of the screen to see all of it, try again, or edit the connection.
