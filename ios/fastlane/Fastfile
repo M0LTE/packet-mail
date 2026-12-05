@@ -1,0 +1,32 @@
+# Submits the build that the release run just uploaded to TestFlight for
+# App Store review, released automatically once Apple approves it. Run by
+# the "Submit to the App Store" job in .github/workflows/ci.yml.
+
+default_platform(:ios)
+
+platform :ios do
+  lane :app_store do
+    deliver(
+      api_key: app_store_connect_api_key(
+        key_id: ENV.fetch("ASC_KEY_ID"),
+        issuer_id: ENV.fetch("ASC_ISSUER_ID"),
+        key_content: ENV.fetch("ASC_KEY_P8"),
+      ),
+      app_identifier: "m0lte.packetmail",
+      # No build number: deliver then waits for Apple to finish processing
+      # the newest build of this version before picking it.
+      app_version: ENV.fetch("VERSION"),
+      release_notes: { "default" => File.read(ENV.fetch("NOTES")) },
+      skip_binary_upload: true,
+      skip_screenshots: true,
+      ignore_language_directory_validation: true,
+      run_precheck_before_submit: false,
+      # A build still in review gives way to this newer one.
+      reject_if_possible: true,
+      submit_for_review: true,
+      automatic_release: true,
+      submission_information: { add_id_info_uses_idfa: false },
+      force: true,
+    )
+  end
+end

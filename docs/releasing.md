@@ -29,6 +29,7 @@ The version lives in `pubspec.yaml` as `version: 1.0.24+201`: the version name t
 The tag runs CI again, and once the tests pass:
 
 - **iPhone:** a signed build goes up to TestFlight. Apple processes it, usually 10 to 30 minutes, then internal testers get it.
+- **App Store:** the "Submit to the App Store" job waits for that processing, creates the App Store version with "What's New" from `release-notes/<version>.txt`, and submits it for review, set to release automatically once Apple approves it. A build of an earlier version still waiting for review is withdrawn in its favour. Review usually takes up to a day; Apple emails if it rejects the build.
 - **Android:** a signed app bundle is built and attached to the run, once the `ANDROID_UPLOAD_*` secrets exist. Until then that job says it was skipped.
 
 The version name and build number come from `pubspec.yaml` at the tagged commit.
