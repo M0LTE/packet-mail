@@ -12,7 +12,7 @@ It talks to LinBPQ (BPQMail) over your network, through either its telnet port o
 
 - [Plan](docs/plan.md): what we're building and the decisions behind it.
 - [AGENTS.md](AGENTS.md): how the project is worked on (for people and coding agents).
-- [Releasing](docs/releasing.md): how to tag a release for TestFlight and Android.
+- [Releasing](docs/releasing.md): how to tag a release for the App Store and Google Play.
 - [Look and feel options](docs/look-and-feel/options.png)
 
 ## Building
@@ -45,4 +45,4 @@ Every push to `master` builds an Android APK and an unsigned iOS app; find them 
 
 ## Test builds
 
-Pushing a version tag such as `v0.2.0` uploads a build to TestFlight and makes a signed Android bundle, with the tag as the version name. Pushes to `master` only build and test. See [Releasing](docs/releasing.md) for the steps.
+Pushing a version tag such as `v1.0.30` releases to both stores: the iPhone build goes to TestFlight and is submitted for App Store review, released once approved, and the Android bundle goes to Google Play production. Pushes to `master` only build and test. See [Releasing](docs/releasing.md) for the steps.

@@ -30,13 +30,13 @@ The tag runs CI again, and once the tests pass:
 
 - **iPhone:** a signed build goes up to TestFlight. Apple processes it, usually 10 to 30 minutes, then internal testers get it.
 - **App Store:** the "Submit to the App Store" job waits for that processing, creates the App Store version with "What's New" from `release-notes/<version>.txt`, and submits it for review, set to release automatically once Apple approves it. A build of an earlier version still waiting for review is withdrawn in its favour. Review usually takes up to a day; Apple emails if it rejects the build.
-- **Android:** a signed app bundle is built and attached to the run, once the `ANDROID_UPLOAD_*` secrets exist. Until then that job says it was skipped.
+- **Android:** a signed app bundle is built, attached to the run and uploaded to Google Play production (see "Google Play" below).
 
 The version name and build number come from `pubspec.yaml` at the tagged commit.
 
 ## Checking the upload
 
-Open the tag's run: `gh run list -R m0lte/packet-mail -b v0.3.0`, then `gh run view <id> --log`, or find it in the Actions tab. A green "Upload to TestFlight" job means Apple has the build. It then shows in App Store Connect under TestFlight, as Processing until Apple is done.
+Open the tag's run: `gh run list -R m0lte/packet-mail -b v0.3.0`, then `gh run view <id> --log`, or find it in the Actions tab. A green "Upload to TestFlight" job means Apple has the build, and a green "Submit to the App Store" job means it is in review. It then shows in App Store Connect under TestFlight, as Processing until Apple is done.
 
 If that job just says "skipped", the signing secrets are missing.
 
@@ -66,7 +66,7 @@ After the release, the "Android install test" workflow installs its APKs on Andr
 - **A copy installed from somewhere else**, signed with a different key, for example a build from source or the v0.1.0 test APK. Uninstall that copy first (its local mail goes with it).
 - **The wrong processor:** the arm64 APK won't install on a 32-bit phone. Use arm32 or the universal APK.
 
-To redo a release for an existing tag (for example after adding the APK step), run the CI workflow by hand with `release_tag` set to the tag: `gh workflow run CI -R m0lte/packet-mail -f release_tag=v1.0.23`. That rebuilds the Android files from the tag, with the version in its `pubspec.yaml`, and publishes or updates the release; it never uploads to TestFlight. Tags before v1.0.23 have no real version in `pubspec.yaml`, so for those also set `build_number` to the App Store build number: `-f release_tag=v1.0.0 -f build_number=81`.
+To redo a release for an existing tag (for example after adding the APK step), run the CI workflow by hand with `release_tag` set to the tag: `gh workflow run CI -R m0lte/packet-mail -f release_tag=v1.0.23`. That rebuilds the Android files from the tag, with the version in its `pubspec.yaml`, and publishes or updates the release; it never uploads to TestFlight, the App Store or Google Play. Tags before v1.0.23 have no real version in `pubspec.yaml`, so for those also set `build_number` to the App Store build number: `-f release_tag=v1.0.0 -f build_number=81`.
 
 ## Tag names
 
@@ -74,7 +74,7 @@ Always three parts, matching what the stores show: `v1.0.0`, `v1.0.1`, `v1.1.0`.
 
 ## Google Play
 
-A release tag also uploads the signed app bundle to Google Play's **production** track and rolls it out to everyone once Google's review passes, once the `PLAY_SERVICE_ACCOUNT_JSON` secret exists (a Google Cloud service account with release rights for Packet Mail in Play Console). The "What's new" text comes from `release-notes/<version>.txt` (en-GB, up to 500 characters); write it before tagging. The service account needs permission to release to production.
+A release tag also uploads the signed app bundle to Google Play's **production** track, which rolls it out to everyone once Google's review passes. It uses the `PLAY_SERVICE_ACCOUNT_JSON` secret, a Google Cloud service account with permission to release Packet Mail to production in Play Console. The "What's new" text comes from `release-notes/<version>.txt` (en-GB, up to 500 characters); write it before tagging.
 
 ## F-Droid
 
