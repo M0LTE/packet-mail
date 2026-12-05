@@ -392,7 +392,7 @@ jobs:
           {
             printf 'Packet Mail %s (build %s).\n\n' "$v" "$BUILD"
             printf -- '- iPhone: from the App Store, or TestFlight for testers.\n'
-            printf -- '- Android: Google Play is coming. Until then, install one of the APKs below:\n'
+            printf -- '- Android: from Google Play, or install one of the APKs below:\n'
             if [ -f "$base-arm64.apk" ]; then
               printf '  - `%s`: most phones.\n' "$base-arm64.apk"
               printf '  - `%s`: older or cheaper phones, if the arm64 one says it is not compatible.\n' "$base-arm32.apk"
@@ -416,7 +416,7 @@ jobs:
       release_tag: ${{ inputs.release_tag || github.ref_name }}
 
   google-play:
-    name: Upload to Google Play closed testing
+    name: Upload to Google Play
     needs: [version, android-release]
     if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -456,6 +456,6 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: m0lte.packetmail
           releaseFiles: bundle/app-release.aab
-          tracks: alpha
+          tracks: production
           status: completed
           whatsNewDirectory: whatsnew

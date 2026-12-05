@@ -73,7 +73,7 @@ Always three parts, matching what the stores show: `v1.0.0`, `v1.0.1`, `v1.1.0`.
 
 ## Google Play
 
-A release tag also uploads the signed app bundle to Google Play's **closed testing** track and rolls it out to its testers, once the `PLAY_SERVICE_ACCOUNT_JSON` secret exists (a Google Cloud service account with release rights for Packet Mail in Play Console). The "What's new" text comes from `release-notes/<version>.txt` (en-GB, up to 500 characters); write it before tagging. Promoting to production stays a manual step in Play Console.
+A release tag also uploads the signed app bundle to Google Play's **production** track and rolls it out to everyone once Google's review passes, once the `PLAY_SERVICE_ACCOUNT_JSON` secret exists (a Google Cloud service account with release rights for Packet Mail in Play Console). The "What's new" text comes from `release-notes/<version>.txt` (en-GB, up to 500 characters); write it before tagging. The service account needs permission to release to production.
 
 ## F-Droid
 
