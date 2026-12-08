@@ -1,0 +1,4 @@
+- Your replies to a message are listed under it, each linking back.
+- Fixed BBS logins that showed no prompt after a listing was left paused.
+- Paging pauses in long listings are now answered automatically.
+- Telnet logins work with custom login prompts.
