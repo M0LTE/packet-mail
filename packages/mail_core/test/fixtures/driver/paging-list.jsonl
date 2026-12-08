@@ -1,0 +1,195 @@
+# Recorded by driver_live_test.dart against test-bbs; do not edit.
+{"t":0.999,"dir":"tx","data":"pager\r"}
+{"t":1.0,"dir":"tx","data":"PASSWORD\r","secret":true}
+{"t":1.0,"dir":"tx","data":"BBS\r"}
+{"t":1.029,"dir":"rx","data":"TEST:Q0TST} Connected to BBS\r"}
+{"t":1.12,"dir":"rx","data":"[BPQ-6.0.26.1-B2FWIHJM$]\rHello Pat Pager. Latest Message is 11, Last listed is -9\rPlease enter your Home BBS using the Home command.\rYou may also enter your QTH and ZIP/Postcode using qth and zip commands.\rde Q0TST>\r"}
+{"t":1.12,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":1.221,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":1.221,"dir":"tx","data":"Paged 1\r"}
+{"t":1.322,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":1.323,"dir":"tx","data":"Body 1.\r"}
+{"t":1.323,"dir":"tx","data":"/EX\r"}
+{"t":1.424,"dir":"rx","data":"Message: 12 Bid:  12_Q0TST Size: 9\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":1.424,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":1.525,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":1.526,"dir":"tx","data":"Paged 2\r"}
+{"t":1.626,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":1.627,"dir":"tx","data":"Body 2.\r"}
+{"t":1.627,"dir":"tx","data":"/EX\r"}
+{"t":1.728,"dir":"rx","data":"Message: 13 Bid:  13_Q0TST Size: 9\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":1.728,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":1.829,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":1.829,"dir":"tx","data":"Paged 3\r"}
+{"t":1.93,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":1.931,"dir":"tx","data":"Body 3.\r"}
+{"t":1.931,"dir":"tx","data":"/EX\r"}
+{"t":2.032,"dir":"rx","data":"Message: 14 Bid:  14_Q0TST Size: 9\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":2.032,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":2.133,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":2.133,"dir":"tx","data":"Paged 4\r"}
+{"t":2.234,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":2.235,"dir":"tx","data":"Body 4.\r"}
+{"t":2.235,"dir":"tx","data":"/EX\r"}
+{"t":2.336,"dir":"rx","data":"Message: 15 Bid:  15_Q0TST Size: 9\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":2.336,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":2.437,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":2.437,"dir":"tx","data":"Paged 5\r"}
+{"t":2.538,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":2.539,"dir":"tx","data":"Body 5.\r"}
+{"t":2.539,"dir":"tx","data":"/EX\r"}
+{"t":2.64,"dir":"rx","data":"Message: 16 Bid:  16_Q0TST Size: 9\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":2.641,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":2.741,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":2.742,"dir":"tx","data":"Paged 6\r"}
+{"t":2.843,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":2.843,"dir":"tx","data":"Body 6.\r"}
+{"t":2.843,"dir":"tx","data":"/EX\r"}
+{"t":2.944,"dir":"rx","data":"Message: 17 Bid:  17_Q0TST Size: 9\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":2.945,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":3.046,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":3.046,"dir":"tx","data":"Paged 7\r"}
+{"t":3.147,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":3.147,"dir":"tx","data":"Body 7.\r"}
+{"t":3.147,"dir":"tx","data":"/EX\r"}
+{"t":3.248,"dir":"rx","data":"Message: 18 Bid:  18_Q0TST Size: 9\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":3.249,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":3.35,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":3.35,"dir":"tx","data":"Paged 8\r"}
+{"t":3.451,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":3.451,"dir":"tx","data":"Body 8.\r"}
+{"t":3.451,"dir":"tx","data":"/EX\r"}
+{"t":3.552,"dir":"rx","data":"Message: 19 Bid:  19_Q0TST Size: 9\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":3.553,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":3.654,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":3.654,"dir":"tx","data":"Paged 9\r"}
+{"t":3.755,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":3.755,"dir":"tx","data":"Body 9.\r"}
+{"t":3.755,"dir":"tx","data":"/EX\r"}
+{"t":3.856,"dir":"rx","data":"Message: 20 Bid:  20_Q0TST Size: 9\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":3.857,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":3.958,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":3.958,"dir":"tx","data":"Paged 10\r"}
+{"t":4.059,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":4.059,"dir":"tx","data":"Body 10.\r"}
+{"t":4.059,"dir":"tx","data":"/EX\r"}
+{"t":4.161,"dir":"rx","data":"Message: 21 Bid:  21_Q0TST Size: 10\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":4.161,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":4.262,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":4.262,"dir":"tx","data":"Paged 11\r"}
+{"t":4.363,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":4.363,"dir":"tx","data":"Body 11.\r"}
+{"t":4.363,"dir":"tx","data":"/EX\r"}
+{"t":4.465,"dir":"rx","data":"Message: 22 Bid:  22_Q0TST Size: 10\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":4.465,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":4.566,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":4.566,"dir":"tx","data":"Paged 12\r"}
+{"t":4.667,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":4.667,"dir":"tx","data":"Body 12.\r"}
+{"t":4.668,"dir":"tx","data":"/EX\r"}
+{"t":4.769,"dir":"rx","data":"Message: 23 Bid:  23_Q0TST Size: 10\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":4.769,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":4.87,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":4.87,"dir":"tx","data":"Paged 13\r"}
+{"t":4.971,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":4.972,"dir":"tx","data":"Body 13.\r"}
+{"t":4.972,"dir":"tx","data":"/EX\r"}
+{"t":5.073,"dir":"rx","data":"Message: 24 Bid:  24_Q0TST Size: 10\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":5.074,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":5.174,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":5.175,"dir":"tx","data":"Paged 14\r"}
+{"t":5.276,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":5.276,"dir":"tx","data":"Body 14.\r"}
+{"t":5.276,"dir":"tx","data":"/EX\r"}
+{"t":5.378,"dir":"rx","data":"Message: 25 Bid:  25_Q0TST Size: 10\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":5.378,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":5.479,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":5.479,"dir":"tx","data":"Paged 15\r"}
+{"t":5.58,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":5.581,"dir":"tx","data":"Body 15.\r"}
+{"t":5.581,"dir":"tx","data":"/EX\r"}
+{"t":5.682,"dir":"rx","data":"Message: 26 Bid:  26_Q0TST Size: 10\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":5.683,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":5.784,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":5.784,"dir":"tx","data":"Paged 16\r"}
+{"t":5.885,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":5.885,"dir":"tx","data":"Body 16.\r"}
+{"t":5.885,"dir":"tx","data":"/EX\r"}
+{"t":5.986,"dir":"rx","data":"Message: 27 Bid:  27_Q0TST Size: 10\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":5.987,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":6.088,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":6.088,"dir":"tx","data":"Paged 17\r"}
+{"t":6.189,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":6.189,"dir":"tx","data":"Body 17.\r"}
+{"t":6.19,"dir":"tx","data":"/EX\r"}
+{"t":6.291,"dir":"rx","data":"Message: 28 Bid:  28_Q0TST Size: 10\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":6.291,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":6.392,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":6.392,"dir":"tx","data":"Paged 18\r"}
+{"t":6.5,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":6.501,"dir":"tx","data":"Body 18.\r"}
+{"t":6.501,"dir":"tx","data":"/EX\r"}
+{"t":6.602,"dir":"rx","data":"Message: 29 Bid:  29_Q0TST Size: 10\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":6.603,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":6.704,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":6.704,"dir":"tx","data":"Paged 19\r"}
+{"t":6.805,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":6.805,"dir":"tx","data":"Body 19.\r"}
+{"t":6.806,"dir":"tx","data":"/EX\r"}
+{"t":6.907,"dir":"rx","data":"Message: 30 Bid:  30_Q0TST Size: 10\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":6.907,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":7.008,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":7.008,"dir":"tx","data":"Paged 20\r"}
+{"t":7.109,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":7.11,"dir":"tx","data":"Body 20.\r"}
+{"t":7.11,"dir":"tx","data":"/EX\r"}
+{"t":7.211,"dir":"rx","data":"Message: 31 Bid:  31_Q0TST Size: 10\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":7.211,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":7.312,"dir":"rx","data":"Enter Title (only):\r"}
+{"t":7.312,"dir":"tx","data":"Paged long\r"}
+{"t":7.413,"dir":"rx","data":"Enter Message Text (end with /ex or ctrl/z)\r"}
+{"t":7.414,"dir":"tx","data":"Line 1\r"}
+{"t":7.414,"dir":"tx","data":"Line 2\r"}
+{"t":7.414,"dir":"tx","data":"Line 3\r"}
+{"t":7.414,"dir":"tx","data":"Line 4\r"}
+{"t":7.414,"dir":"tx","data":"Line 5\r"}
+{"t":7.414,"dir":"tx","data":"Line 6\r"}
+{"t":7.414,"dir":"tx","data":"Line 7\r"}
+{"t":7.414,"dir":"tx","data":"Line 8\r"}
+{"t":7.414,"dir":"tx","data":"Line 9\r"}
+{"t":7.414,"dir":"tx","data":"Line 10\r"}
+{"t":7.414,"dir":"tx","data":"Line 11\r"}
+{"t":7.414,"dir":"tx","data":"Line 12\r"}
+{"t":7.414,"dir":"tx","data":"Line 13\r"}
+{"t":7.414,"dir":"tx","data":"Line 14\r"}
+{"t":7.414,"dir":"tx","data":"Line 15\r"}
+{"t":7.415,"dir":"tx","data":"Line 16\r"}
+{"t":7.415,"dir":"tx","data":"Line 17\r"}
+{"t":7.415,"dir":"tx","data":"Line 18\r"}
+{"t":7.415,"dir":"tx","data":"Line 19\r"}
+{"t":7.415,"dir":"tx","data":"Line 20\r"}
+{"t":7.415,"dir":"tx","data":"Line 21\r"}
+{"t":7.415,"dir":"tx","data":"Line 22\r"}
+{"t":7.415,"dir":"tx","data":"Line 23\r"}
+{"t":7.415,"dir":"tx","data":"Line 24\r"}
+{"t":7.415,"dir":"tx","data":"Line 25\r"}
+{"t":7.415,"dir":"tx","data":"/EX\r"}
+{"t":7.516,"dir":"rx","data":"Message: 32 Bid:  32_Q0TST Size: 216\r@BBS specified, but no forwarding info is available - msg may not be delivered\rde Q0TST>\r"}
+{"t":7.516,"dir":"tx","data":"LB\r"}
+{"t":7.617,"dir":"rx","data":"32     08-Dec BN     216 ALL    @GBR    Q0PAG  Paged long\r31     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 20\r30     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 19\r29     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 18\r28     08-"}
+{"t":7.659,"dir":"rx","data":"Dec BN      10 ALL    @GBR    Q0PAG  Paged 17\r27     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 16\r26     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 15\r25     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 14\r24     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 13\r<A>bort, <R Msg(s)>, <CR> = Continue..>"}
+{"t":8.26,"dir":"tx","data":"\r"}
+{"t":8.324,"dir":"rx","data":"23     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 12\r22     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 11\r21     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 10\r20     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 9\r19     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 8\r18     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 7\r17     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 6\r16     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 5\r15     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 4\r<A>bort, <R Msg(s)>, <CR> = Continue..>"}
+{"t":8.924,"dir":"tx","data":"\r"}
+{"t":9.031,"dir":"rx","data":"14     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 3\r13     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 2\r12     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 1\r6      08-Dec BN       7 ALL    @GBR    Q0USR  Once only\r3      08-Dec BN      16 ALL    @GBR    Q0USR  Driver bulletin\rde Q0TST>\r"}
+{"t":9.034,"dir":"tx","data":"R 32\r"}
+{"t":9.132,"dir":"rx","data":"From: Q0PAG\rTo: ALL\rType/Status: BN\rDate/Time: 08-Dec 00:17Z\rBid: 32_Q0TST\rTitle: Paged long\r\rLine 1\rLine 2\rLine 3\r"}
+{"t":9.173,"dir":"rx","data":"<A>bort, <CR> Continue..>"}
+{"t":9.774,"dir":"tx","data":"\r"}
+{"t":9.839,"dir":"rx","data":"Line 4\rLine 5\rLine 6\rLine 7\rLine 8\rLine 9\rLine 10\rLine 11\rLine 12\rLine 13\r<A>bort, <CR> Continue..>"}
+{"t":10.44,"dir":"tx","data":"\r"}
+{"t":10.546,"dir":"rx","data":"Line 14\rLine 15\rLine 16\rLine 17\rLine 18\rLine 19\rLine 20\rLine 21\rLine 22\rLine 23\r<A>bort, <CR> Continue..>"}
+{"t":11.147,"dir":"tx","data":"\r"}
+{"t":11.253,"dir":"rx","data":"Line 24\rLine 25\r\r\r[End of Message #32 from Q0PAG]\rde Q0TST>\r"}
+{"t":11.254,"dir":"tx","data":"B\r"}
+{"t":12.354,"dir":"rx","data":"Disconnected from Node - Telnet Session kept\r\n"}

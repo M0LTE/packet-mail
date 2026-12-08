@@ -1,0 +1,20 @@
+# Recorded by driver_live_test.dart against test-bbs; do not edit.
+{"t":0.009,"dir":"rx","data":"ÿû\u0003ÿû\u0001user:"}
+{"t":0.009,"dir":"tx","data":"pager\r"}
+{"t":0.019,"dir":"rx","data":"password:"}
+{"t":0.019,"dir":"tx","data":"PASSWORD\r","secret":true}
+{"t":0.029,"dir":"rx","data":"\r\n"}
+{"t":0.071,"dir":"rx","data":"Connected to Q0TST's Telnet Server\r\n\r\n"}
+{"t":0.072,"dir":"tx","data":"BBS\r"}
+{"t":0.1,"dir":"rx","data":"TEST:Q0TST} Connected to BBS\r\n"}
+{"t":0.161,"dir":"rx","data":"[BPQ-6.0.26.1-B2FWIHJM$]\r\nHello Pat Pager. Latest Message is 32, Last listed is -9\r\nPlease enter your Home BBS using the Home command.\r\nYou may also enter your QTH and ZIP/Postcode using qth and zip commands.\r\n"}
+{"t":6.072,"dir":"tx","data":"A\r"}
+{"t":6.117,"dir":"rx","data":"de Q0TST>\r\n"}
+{"t":6.719,"dir":"tx","data":"LB\r"}
+{"t":6.824,"dir":"rx","data":"32     08-Dec BN     216 ALL    @GBR    Q0PAG  Paged long\r\n31     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 20\r\n30     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 19\r\n29     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 18\r\n28     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 17\r\n27     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 16\r\n26     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 15\r\n25     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 14\r\n24     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 13\r\n<A>bort, <R Msg(s)>, <CR> = Continue..>"}
+{"t":7.425,"dir":"tx","data":"\r"}
+{"t":7.531,"dir":"rx","data":"23     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 12\r\n22     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 11\r\n21     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 10\r\n20     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 9\r\n19     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 8\r\n18     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 7\r\n17     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 6\r\n16     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 5\r\n15     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 4\r\n<A>bort, <R Msg(s)>, <CR> = Continue..>"}
+{"t":8.132,"dir":"tx","data":"\r"}
+{"t":8.238,"dir":"rx","data":"14     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 3\r\n13     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 2\r\n12     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 1\r\n6      08-Dec BN       7 ALL    @GBR    Q0USR  Once only\r\n3      08-Dec BN      16 ALL    @GBR    Q0USR  Driver bulletin\r\nde Q0TST>\r\n"}
+{"t":8.239,"dir":"tx","data":"B\r"}
+{"t":9.34,"dir":"rx","data":"*** Disconnected from Stream 2\r\n"}

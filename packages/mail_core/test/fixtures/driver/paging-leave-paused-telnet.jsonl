@@ -1,0 +1,9 @@
+# Recorded by driver_live_test.dart against test-bbs; do not edit.
+{"t":0.0,"dir":"tx","data":"pager\r"}
+{"t":0.0,"dir":"tx","data":"PASSWORD\r","secret":true}
+{"t":0.0,"dir":"tx","data":"BBS\r"}
+{"t":0.028,"dir":"rx","data":"TEST:Q0TST} Connected to BBS\r"}
+{"t":0.109,"dir":"rx","data":"[BPQ-6.0.26.1-B2FWIHJM$]\rHello Pat Pager. Latest Message is 32, Last listed is -9\rPlease enter your Home BBS using the Home command.\rYou may also enter your QTH and ZIP/Postcode using qth and zip commands.\rde Q0TST>\r"}
+{"t":0.109,"dir":"tx","data":"LB\r"}
+{"t":0.21,"dir":"rx","data":"32     08-Dec BN     216 ALL    @GBR    Q0PAG  Paged long\r31     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 20\r30     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 19\r29     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 18\r28     08-"}
+{"t":0.251,"dir":"rx","data":"Dec BN      10 ALL    @GBR    Q0PAG  Paged 17\r27     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 16\r26     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 15\r25     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 14\r24     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 13\r<A>bort, <R Msg(s)>, <CR> = Continue..>"}

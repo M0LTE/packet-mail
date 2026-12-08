@@ -29,11 +29,16 @@ void main() {
   });
 
   group('live test BBS', skip: enabled ? false : 'set PACKET_MAIL_TEST_BBS to run against test-bbs', () {
-    defineScenarios((scenario, port) async {
+    Future<Transport> connect(String scenario, BpqPort port) async {
       final tcp = await TcpTransport.connect('127.0.0.1', port == BpqPort.fbb ? 18011 : 18010);
       final rec = RecordingTransport(tcp);
       recordings[scenario] = rec;
       return rec;
-    });
+    }
+
+    defineScenarios(connect);
+    for (final (name, body) in pagingScenarios(connect)) {
+      test(name, body);
+    }
   });
 }

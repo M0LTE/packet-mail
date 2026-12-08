@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
+
 import '../ansi.dart';
 import 'transport.dart';
 
@@ -90,7 +92,7 @@ class LineSession {
   /// [SessionInterrupted] at once instead of waiting out the timeout.
   Future<String> readUntil(Pattern pattern,
       {Duration timeout = const Duration(seconds: 30), bool keepCodes = false, Pattern? abortOn}) async {
-    final deadline = DateTime.now().add(timeout);
+    final deadline = clock.now().add(timeout);
     while (true) {
       final raw = _buffer.toString();
       final (clean, at) = _clean(raw);
@@ -105,7 +107,7 @@ class LineSession {
       }
       if (abortOn != null && abortOn.allMatches(clean).isNotEmpty) throw SessionInterrupted(clean);
       if (_closed) throw SessionClosed(clean);
-      final remaining = deadline.difference(DateTime.now());
+      final remaining = deadline.difference(clock.now());
       if (remaining <= Duration.zero) throw SessionTimeout(pattern, clean);
       final w = _waiter = Completer<void>();
       try {
@@ -119,9 +121,9 @@ class LineSession {
   /// Waits up to [timeout] for [pattern] to appear in what has arrived, and
   /// says whether it did. Reads nothing, so the text stays for [readUntil].
   Future<bool> sees(Pattern pattern, {required Duration timeout}) async {
-    final deadline = DateTime.now().add(timeout);
+    final deadline = clock.now().add(timeout);
     while (pattern.allMatches(pending).isEmpty) {
-      final remaining = deadline.difference(DateTime.now());
+      final remaining = deadline.difference(clock.now());
       if (_closed || remaining <= Duration.zero) return false;
       final w = _waiter = Completer<void>();
       try {
@@ -136,8 +138,8 @@ class LineSession {
   /// Waits until nothing has arrived for [quiet] (or the transport closes, or
   /// [max] has passed in all).
   Future<void> settle({required Duration quiet, required Duration max}) async {
-    final deadline = DateTime.now().add(max);
-    while (!_closed && DateTime.now().isBefore(deadline)) {
+    final deadline = clock.now().add(max);
+    while (!_closed && clock.now().isBefore(deadline)) {
       final w = _waiter = Completer<void>();
       try {
         await w.future.timeout(quiet);

@@ -353,3 +353,76 @@ void defineScenarios(Connect connect) {
     });
   }
 }
+
+/// Scenarios for a user with a page length set (`OP 10`): BPQ pauses long
+/// output until the user answers, and a listing left paused stays paused for
+/// that user's next session, which then gets no prompt. They wait on the
+/// BBS going quiet, so the replay test runs them on a fake clock; each is
+/// a description and a body. Run after [defineScenarios], on the same BBS.
+List<(String, Future<void> Function())> pagingScenarios(Connect connect) {
+  final prompt = RegExp(r'(?:^|\r)[^\r]*>\r');
+  const wait = Duration(seconds: 10);
+
+  /// Leaves a bulletin listing paused, as a terminal user who disconnects at
+  /// the pause would.
+  Future<void> leavePaused(String scenario) async {
+    final raw = LineSession(await connect(scenario, BpqPort.fbb));
+    await raw.sendLine('pager');
+    await raw.sendSecretLine('pager');
+    await raw.sendLine('BBS');
+    await raw.readUntil(prompt, timeout: wait);
+    await raw.sendLine('LB');
+    await raw.readUntil('Continue..>', timeout: wait);
+    await raw.close();
+  }
+
+  final long = [for (var i = 1; i <= 25; i++) 'Line $i'].join('\n');
+
+  return [
+    (
+      'a user with a page length set: listings and a long message are continued at each pause',
+      () async {
+        final raw = LineSession(await connect('paging-setup', BpqPort.fbb));
+        await raw.sendLine('pager');
+        await raw.sendSecretLine('pager');
+        await raw.sendLine('BBS');
+        await raw.readUntil('Please enter your Name', timeout: wait);
+        await raw.sendLine('Pat Pager');
+        await raw.readUntil(prompt, timeout: wait);
+        await raw.sendLine('OP 10');
+        await raw.readUntil(prompt, timeout: wait);
+        await raw.sendLine('B');
+        await raw.readUntil('Disconnected', timeout: wait);
+        await raw.close();
+
+        final d = driverFor(await connect('paging-list', BpqPort.fbb), BpqPort.fbb);
+        await d.logIn(user: 'pager', password: 'pager', name: 'Pat Pager');
+        final area = BulletinAddress.parse('ALL@GBR').address!;
+        for (var i = 1; i <= 20; i++) {
+          await d.sendBulletin(to: area, subject: 'Paged $i', body: 'Body $i.');
+        }
+        final sent = await d.sendBulletin(to: area, subject: 'Paged long', body: long);
+        // 23 bulletins: the listing pauses after every 9 lines.
+        final bulls = await d.listBulletins();
+        expect(bulls.map((h) => h.subject), containsAll(['Paged 1', 'Paged 20', 'Paged long', 'Driver bulletin']));
+        expect(bulls.map((h) => h.number).toSet(), hasLength(bulls.length));
+        expect(bulls.length, greaterThanOrEqualTo(23));
+        // Over 10 lines of output pause too.
+        expect((await d.read(sent.number)).body, long);
+        await d.disconnect();
+      },
+    ),
+    for (final port in BpqPort.values)
+      (
+        'a listing left paused in an earlier session is abandoned at login, ${port.name} port',
+        () async {
+          await leavePaused('paging-leave-paused-${port.name}');
+          final d = driverFor(await connect('paging-left-paused-${port.name}', port), port);
+          await d.logIn(user: 'pager', password: 'pager', name: 'Pat Pager');
+          expect(d.bbsCall, 'Q0TST');
+          expect((await d.listBulletins()).map((h) => h.subject), contains('Paged long'));
+          await d.disconnect();
+        },
+      ),
+  ];
+}
