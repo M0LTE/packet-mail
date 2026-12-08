@@ -1,6 +1,6 @@
 # Releasing
 
-Pushes to `master` only build and test. A release is a version tag.
+Pushes to `master` only build and test. A release is a version tag. A test release, tagged `test-v1.0.24`, goes to testers first.
 
 ## Make a release
 
@@ -16,12 +16,22 @@ Pushes to `master` only build and test. A release is a version tag.
 
 Tag by SHA rather than `master` or `HEAD`, so a stale checkout can't tag the wrong commit.
 
+## Test first
+
+To try a build on testers before it goes public, tag it `test-v1.0.24` instead (steps 1 to 4 otherwise the same). That uploads it to TestFlight and to Google Play's closed testing track, and nothing else: no App Store submission, no Play production, no GitHub release. TestFlight's internal testers get it once Apple has processed it.
+
+When it's good, tag the same commit `v1.0.24`. The stores already have that build, so the release run promotes it rather than building it again: it submits the TestFlight build for App Store review (released automatically once approved) and moves the version code to Play production, with the same "What's new". The GitHub release and its APKs are made as usual.
+
+If testing finds a problem, fix it on `master` and make a new version with a new test tag (`test-v1.0.25`). Don't re-tag.
+
+A `v` tag with no test release before it works exactly as described below.
+
 ## Version numbers
 
 The version lives in `pubspec.yaml` as `version: 1.0.24+201`: the version name the stores show, then the version code (the build number on iPhone). Every build, release or not, uses it.
 
-- The tag must match the version name (`v1.0.24` for 1.0.24). If it doesn't, the "Version" job fails and nothing is built or uploaded; run `tool/release.sh` and tag that commit instead.
-- The code goes up by one each release and must never go down: Google Play, the App Store and F-Droid all refuse a code they have already had or a lower one. Up to v1.0.22 the code was the CI run number (v1.0.22 was build 179, and runs reached about 180), so the version in `pubspec.yaml` started again at 200 with 1.0.23. The "Version" job also fails a new tag whose code isn't above every earlier release's, which catches a suffix tag on a commit whose code wasn't bumped.
+- The tag must match the version name (`v1.0.24` or `test-v1.0.24` for 1.0.24). If it doesn't, the "Version" job fails and nothing is built or uploaded; run `tool/release.sh` and tag that commit instead.
+- The code goes up by one each release and must never go down: Google Play, the App Store and F-Droid all refuse a code they have already had or a lower one. Up to v1.0.22 the code was the CI run number (v1.0.22 was build 179, and runs reached about 180), so the version in `pubspec.yaml` started again at 200 with 1.0.23. The "Version" job also fails a new tag whose code isn't above every earlier release's or test release's, which catches a suffix tag on a commit whose code wasn't bumped. The one exception is a `v` tag on its own test release's commit.
 - The version lives in the source, rather than coming from the tag, because F-Droid builds from the tagged source on its own servers.
 
 ## What the tag does
@@ -33,6 +43,8 @@ The tag runs CI again, and once the tests pass:
 - **Android:** a signed app bundle is built, attached to the run and uploaded to Google Play production (see "Google Play" below).
 
 The version name and build number come from `pubspec.yaml` at the tagged commit.
+
+Before uploading, the "Check TestFlight" and "Check Google Play" jobs ask App Store Connect and Google Play whether they already have this build. If one does, that store's build is promoted instead of uploaded (see "Test first").
 
 ## Checking the upload
 
@@ -74,11 +86,11 @@ Always three parts, matching what the stores show: `v1.0.0`, `v1.0.1`, `v1.1.0`.
 
 ## Google Play
 
-A release tag also uploads the signed app bundle to Google Play's **production** track, which rolls it out to everyone once Google's review passes. It uses the `PLAY_SERVICE_ACCOUNT_JSON` secret, a Google Cloud service account with permission to release Packet Mail to production in Play Console. The "What's new" text comes from `release-notes/<version>.txt` (en-GB, up to 500 characters); write it before tagging.
+A release tag also uploads the signed app bundle to Google Play's **production** track, which rolls it out to everyone once Google's review passes. A test release uses the **closed testing** track (`alpha`) instead, which reaches the testers listed for it in Play Console. It uses the `PLAY_SERVICE_ACCOUNT_JSON` secret, a Google Cloud service account with permission to release Packet Mail to production in Play Console. The "What's new" text comes from `release-notes/<version>.txt` (en-GB, up to 500 characters); write it before tagging.
 
 ## F-Droid
 
-F-Droid builds the app itself from the tagged source and signs it with its own key, so its copy doesn't update from, or to, the Play or GitHub APKs. Its build recipe lives in F-Droid's own repository (`metadata/m0lte.packetmail.yml` in fdroiddata). It notices new `v*` tags by itself and reads the version from `pubspec.yaml`, so a normal release needs nothing extra here.
+F-Droid builds the app itself from the tagged source and signs it with its own key, so its copy doesn't update from, or to, the Play or GitHub APKs. Its build recipe lives in F-Droid's own repository (`metadata/m0lte.packetmail.yml` in fdroiddata). It notices new `v*` tags by itself (not `test-v*` ones) and reads the version from `pubspec.yaml`, so a normal release needs nothing extra here.
 
 - The listing text, icon and screenshots are in `fastlane/metadata/android/en-US/`. They are copies of the Google Play listing in `docs/store/`; change both together.
 - Each release's "What's new" is in `fastlane/metadata/android/en-US/changelogs/`, three copies named after the F-Droid version codes (below), which `tool/release.sh` copies from `release-notes/`.
