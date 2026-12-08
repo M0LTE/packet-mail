@@ -121,6 +121,13 @@ class BpqDriver implements MailDriver {
   static const _pause = r'<A>bort, (?:<R Msg\(s\)>, <CR> = |<CR> )Continue\.\.>';
   static final _pauseAtEnd = RegExp('$_pause\$');
 
+  /// A pause on its own. BPQ counts the prompt's line too, so a reply one
+  /// line short of a page ends with the prompt and then a pause. Nothing is
+  /// held back by it: the BBS stops waiting as soon as its output queue is
+  /// empty (BBSUtilities.c 3459), so answering it would bring an extra prompt.
+  static final _pauseAlone = RegExp('^[\\r\\n]*$_pause\$');
+  static final _pauseFirst = RegExp('^[\\r\\n]*$_pause');
+
   /// [LineSession.readUntil] for [pattern], answering paging pauses on the
   /// way: a pause at the end of what has arrived, with nothing after it for a
   /// moment, gets an empty line, which continues the output. Pauses are left
@@ -153,7 +160,12 @@ class BpqDriver implements MailDriver {
         }
         continue;
       }
-      if (!_pauseAtEnd.hasMatch(part)) return '$out$part';
+      if (!_pauseAtEnd.hasMatch(part)) return out.isEmpty ? part.replaceFirst(_pauseFirst, '') : '$out$part';
+      if (out.isEmpty && _pauseAlone.hasMatch(part)) {
+        // A pause with no output before it is left over from the last reply
+        // (below): not answered, as the BBS has stopped waiting.
+        continue;
+      }
       await _session.settle(quiet: _startupQuiet, max: _atMost(timeout, _signOffWait));
       if (_session.pending.isNotEmpty) {
         // More came straight after it, so it was text that only looked like a pause.
@@ -171,6 +183,7 @@ class BpqDriver implements MailDriver {
   /// the node's return follows a second later), must not be sent anything.
   Future<void> _beforeCommand() async {
     if (_ended) throw BbsError(BbsErrorKind.sessionEnded, _endedMessage);
+    if (_pauseAlone.hasMatch(_session.pending)) _session.discard();
     final pending = _session.pending;
     if (pending.trim().isEmpty) return;
     final gone = _endPattern(body: true);
@@ -282,8 +295,18 @@ class BpqDriver implements MailDriver {
   /// together, so this is generous.
   static const _noPromptWait = Duration(seconds: 3);
 
-  /// What `A` gets when nothing was paused: `\rOutput aborted\r` and the prompt.
-  static final _lateAbort = RegExp(r'^[\r\n]*Output aborted\r[^\r]*>\r');
+  /// True after login sent `A` and its reply may still come: when nothing was
+  /// paused it is `\rOutput aborted\r` and the prompt, which must not be
+  /// taken for the first command's reply.
+  var _mayHaveAbort = false;
+
+  /// True if [reply] (without the prompt) is that late reply to `A`. First
+  /// reply only.
+  bool _isLateAbort(String reply) {
+    final late = _mayHaveAbort && reply.replaceFirst(RegExp(r'^[\r\n]+'), '') == 'Output aborted\r';
+    _mayHaveAbort = false;
+    return late;
+  }
 
   /// A new user's name prompt answered by a `BBS` line.
   static final _nameTaken = RegExp(r'(?:^|\r)Hello BBS\.');
@@ -309,7 +332,11 @@ class BpqDriver implements MailDriver {
       if (greetsLikeXRouter(greeting)) throw BbsError(BbsErrorKind.wrongPort, choseWronglyXRouter);
       final asks = {_lastLine(greeting)};
       await _session.sendLine(user);
-      asks.add(_lastLine(await _session.readUntil(_askPrompt, timeout: timeout)));
+      // An unknown user name gets the first prompt again: never send the
+      // password there, as BPQ logs every user name it is given.
+      if (!asks.add(_lastLine(await _session.readUntil(_askPrompt, timeout: timeout)))) {
+        throw BbsError(BbsErrorKind.loginFailed, _refusedMessage);
+      }
       await _session.sendSecretLine(password);
       // A good password gets the port's greeting (CTEXT, `Connected to ...
       // Telnet Server` unless the sysop changed it); a bad one, either prompt
@@ -322,6 +349,8 @@ class BpqDriver implements MailDriver {
       } else {
         await _session.settle(quiet: _startupQuiet, max: timeout);
         if (asks.contains(_lastLine(_session.pending))) throw BbsError(BbsErrorKind.loginFailed, _refusedMessage);
+        // The greeting is not the BBS: keep it from being read as its prompt.
+        if (!_somethingStarted.hasMatch(_session.pending)) _session.discard();
       }
       await _enterBbs();
     } else {
@@ -351,11 +380,10 @@ class BpqDriver implements MailDriver {
           return true;
         },
       );
-      if (abandoned) {
-        // If the prompt was only slow after all, `A` gets a second one.
-        await _session.settle(quiet: _startupQuiet, max: _atMost(timeout, _signOffWait));
-        if (_lateAbort.hasMatch(_session.pending)) text += await _session.readUntil(_lateAbort, timeout: timeout);
-      }
+      // If the prompt was only slow after all, `A` brings `Output aborted`
+      // and a second prompt, which may come at any time: the first reply
+      // skips it.
+      _mayHaveAbort = abandoned && !text.contains('Output aborted');
     } on SessionTimeout catch (e) {
       // An XRouter node whose greeting came too late to catch above.
       if (greetsLikeXRouter(e.received)) throw BbsError(BbsErrorKind.wrongPort, choseWronglyXRouter);
@@ -455,7 +483,8 @@ class BpqDriver implements MailDriver {
   Future<String> _exchange(String line) async {
     await _beforeCommand();
     await _session.sendLine(line);
-    final text = await _reply();
+    var text = await _reply();
+    if (_isLateAbort(text)) text = await _reply();
     final answer = _isStray(text) ? await _afterStray(_reply, text) : text;
     _answered = true;
     return answer;
@@ -484,6 +513,9 @@ class BpqDriver implements MailDriver {
 
   /// [raw] without a stray answer to a late `BBS` at its start.
   String _withoutStray(String raw) {
+    final late = RegExp('^[\r\n]*Output aborted\r${RegExp.escape(_promptOrThrow)}').firstMatch(raw);
+    if (_mayHaveAbort && late != null) raw = raw.substring(late.end);
+    _mayHaveAbort = false;
     final m = RegExp('^\n*Invalid Command\r${RegExp.escape(_promptOrThrow)}').firstMatch(raw);
     final had = _mayHaveStray && m != null;
     _mayHaveStray = false;
@@ -582,6 +614,9 @@ class BpqDriver implements MailDriver {
     Future<String> firstReply() =>
         _read(RegExp('Enter Title \\(only\\):\\r|${RegExp.escape(_promptOrThrow)}'));
     var first = await firstReply();
+    if (_isLateAbort(first.endsWith(_promptOrThrow) ? first.substring(0, first.length - _promptOrThrow.length) : '')) {
+      first = await firstReply();
+    }
     if (_isStray(first.endsWith(_promptOrThrow) ? first.substring(0, first.length - _promptOrThrow.length) : '')) {
       first = await _afterStray(firstReply, first);
     }

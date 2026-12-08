@@ -77,6 +77,19 @@ void main() {
       }),
     );
 
+    test('a slow prompt whose second prompt from A comes after our first command', () => onFakeClock((async) async {
+      final t = ReplayTransport(Recording.parse(fixture([
+        '{"dir":"rx","data":"de Q0NOD>\r"}',
+        '{"dir":"tx","data":"I Q0OTH\r"}',
+        '{"dir":"rx","data":"\rOutput aborted\rde Q0NOD>\r"}',
+        '{"dir":"rx","data":"Q0OTH  Q0TST.#42.GBR.EURO Tom  Reading \rde Q0NOD>\r"}',
+      ])));
+      final d = driverFor(t, BpqPort.fbb, startsBbs: null);
+      await d.logIn(user: 'user', password: 'user', name: 'x');
+      expect(await d.lookUpHomeBbs('Q0OTH'), 'Q0TST.#42.GBR.EURO');
+      expect(t.finished, isTrue);
+    }));
+
     test(
       'nothing at all after A still times out',
       () => onFakeClock((async) async {
@@ -85,6 +98,79 @@ void main() {
         await expectLater(d.logIn(user: 'user', password: 'user', name: 'x'), throwsA(isA<SessionTimeout>()));
       }),
     );
+  });
+
+  group('paging pauses in replies', () {
+    String fixture(List<String> after) => [
+      '{"dir":"tx","data":"user\r"}',
+      '{"dir":"tx","data":"PASSWORD\r","secret":true}',
+      '{"dir":"tx","data":"BBS\r"}',
+      ...after,
+    ].map((l) => l.replaceAll('\r', r'\r')).join('\n');
+
+    test('a pause straight after the prompt is dropped, not answered', () => onFakeClock((async) async {
+      // A reply one line short of a page: BPQ counts the prompt's line too.
+      final t = ReplayTransport(Recording.parse(fixture([
+        '{"dir":"rx","data":"TEST:Q0TST} Connected to BBS\r[BPQ-6.0.26.1-B2FWIHJM\$]\rde Q0TST>\r"}',
+        '{"dir":"tx","data":"I Q0OTH\r"}',
+        '{"dir":"rx","data":"Q0OTH  Q0TST.#42.GBR.EURO Tom  Reading \rde Q0TST>\r<A>bort, <CR> Continue..>"}',
+        '{"dir":"tx","data":"I Q0USR\r"}',
+        '{"dir":"rx","data":"Q0USR  Q0TST.#42.GBR.EURO Tom  Reading \rde Q0TST>\r"}',
+      ])));
+      final d = driverFor(t, BpqPort.fbb);
+      await d.logIn(user: 'user', password: 'user', name: 'x');
+      expect(await d.lookUpHomeBbs('Q0OTH'), 'Q0TST.#42.GBR.EURO');
+      expect(await d.lookUpHomeBbs('Q0USR'), 'Q0TST.#42.GBR.EURO');
+      expect(t.finished, isTrue);
+    }));
+
+    test('the same pause arriving with the next reply is cut from it', () => onFakeClock((async) async {
+      final t = ReplayTransport(Recording.parse(fixture([
+        '{"dir":"rx","data":"TEST:Q0TST} Connected to BBS\r[BPQ-6.0.26.1-B2FWIHJM\$]\rde Q0TST>\r"}',
+        '{"dir":"tx","data":"I Q0OTH\r"}',
+        '{"dir":"rx","data":"<A>bort, <CR> Continue..>"}',
+        '{"dir":"rx","data":"Q0OTH  Q0TST.#42.GBR.EURO Tom  Reading \rde Q0TST>\r"}',
+      ])));
+      final d = driverFor(t, BpqPort.fbb);
+      await d.logIn(user: 'user', password: 'user', name: 'x');
+      expect(await d.lookUpHomeBbs('Q0OTH'), 'Q0TST.#42.GBR.EURO');
+      expect(t.finished, isTrue);
+    }));
+
+    test('a pause in the welcome is answered', () => onFakeClock((async) async {
+      final t = ReplayTransport(Recording.parse(fixture([
+        '{"dir":"rx","data":"TEST:Q0TST} Connected to BBS\r[BPQ-6.0.26.1-B2FWIHJM\$]\r1\r2\r3\r4\r5\r6\r7\r8\r<A>bort, <CR> Continue..>"}',
+        '{"dir":"tx","data":"\r"}',
+        '{"dir":"rx","data":"9\rde Q0TST>\r"}',
+        '{"dir":"tx","data":"I Q0OTH\r"}',
+        '{"dir":"rx","data":"Q0OTH  Q0TST.#42.GBR.EURO Tom  Reading \rde Q0TST>\r"}',
+      ])));
+      final d = driverFor(t, BpqPort.fbb);
+      await d.logIn(user: 'user', password: 'user', name: 'x');
+      expect(d.bbsCall, 'Q0TST');
+      expect(await d.lookUpHomeBbs('Q0OTH'), 'Q0TST.#42.GBR.EURO');
+      expect(t.finished, isTrue);
+    }));
+
+    test('message text that only looks like a pause is not answered', () => onFakeClock((async) async {
+      final writes = <String>[];
+      late final StreamController<List<int>> rx;
+      rx = StreamController<List<int>>();
+      final t = _Scripted(rx, writes, (line) {
+        if (line == 'BBS\r') rx.add(latin1.encode('TEST:Q0TST} Connected to BBS\r[BPQ-6.0.26.1-B2FWIHJM\$]\rde Q0TST>\r'));
+        if (line == 'R 5\r') {
+          rx.add(latin1.encode('From: Q0USR\rTo: Q0OTH\rType/Status: PN\rDate/Time: 28-Oct 13:25Z\rBid: 5_Q0TST\rTitle: Quoted\r\r'
+              'It said <A>bort, <CR> Continue..>'));
+          Timer(const Duration(milliseconds: 200), () {
+            rx.add(latin1.encode('\r\r\r[End of Message #5 from Q0USR]\rde Q0TST>\r'));
+          });
+        }
+      });
+      final d = driverFor(t, BpqPort.fbb);
+      await d.logIn(user: 'user', password: 'user', name: 'x');
+      expect((await d.read(5)).body, 'It said <A>bort, <CR> Continue..>');
+      expect(writes, ['user\r', 'PASSWORD\r', 'BBS\r', 'R 5\r']);
+    }));
   });
 
   group('a telnet port with its own prompts and greeting', () {
@@ -115,6 +201,17 @@ void main() {
         expect(t.finished, isTrue);
       }),
     );
+
+    test('an unknown user name is refused before the password is sent', () => onFakeClock((async) async {
+      final t = ReplayTransport(Recording.parse([
+        r'{"dir":"rx","data":"ÿû\u0003ÿû\u0001username:"}',
+        r'{"dir":"tx","data":"user\r"}',
+        r'{"dir":"rx","data":"username:"}',
+      ].join('\n')));
+      final d = driverFor(t, BpqPort.telnet);
+      await expectLater(d.logIn(user: 'user', password: 'user', name: 'x'),
+          throwsA(isA<BbsError>().having((e) => e.kind, 'kind', BbsErrorKind.loginFailed)));
+    }));
 
     test(
       'a refused password is told apart from the greeting',

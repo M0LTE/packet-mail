@@ -148,8 +148,9 @@ Two paging mechanisms exist:
 
 What the driver does:
 
-- **At login,** if the SID has arrived and then nothing more for 3 s with no prompt, it sends `A` once and reads the prompt. If a slow prompt arrives after all, the second prompt that `A` brings (`Output aborted`) is read and dropped, so it is never taken for the first command's reply. Recorded in `test/fixtures/driver/paging-leave-paused-*.jsonl` and `paging-left-paused-*.jsonl` (test-bbs user `pager`).
-- **In any reply,** a pause text at the very end of what has arrived, with nothing after it for 600 ms, gets an empty line, which continues both kinds of paging, and the pause text is cut out of the reply. Text that only looks like a pause (more follows straight away, as in a message body) is left alone. The user's page length is never changed. Recorded in `paging-list.jsonl` (two listing pauses in `LB`, three output pauses reading a 25-line message).
+- **At login,** if the SID has arrived and then nothing more for a few seconds (3 to 6) with no prompt, it sends `A` once and reads the prompt. If a slow prompt arrives after all, the second prompt that `A` brings (`\rOutput aborted\r` and the prompt) is skipped whenever it comes, as the first command's reply, so replies never fall one behind. Recorded in `test/fixtures/driver/paging-leave-paused-*.jsonl` and `paging-left-paused-*.jsonl` (test-bbs user `pager`).
+- **In any reply,** a pause text at the very end of what has arrived, with nothing after it for 600 ms, gets an empty line, which continues both kinds of paging, and the pause text is cut out of the reply. Text that only looks like a pause (more follows straight away, as in a message body) is left alone. The user's page length is never changed.
+- **A pause right after the prompt** is dropped, not answered. `Flush` counts the prompt's line too, so a reply one line short of a page ends `de CALL>\r<A>bort, <CR> Continue..>`; but the BBS stops waiting as soon as its output queue is empty (3459), so an empty line there would only bring an extra prompt. Checked on 6.0.25.40: after such a pause an empty line gets a bare prompt. **[R]** Recorded in `paging-list.jsonl` (two listing pauses in `LB`, three output pauses reading a 25-line message).
 
 ## 5. Per-user flags that change output
 
