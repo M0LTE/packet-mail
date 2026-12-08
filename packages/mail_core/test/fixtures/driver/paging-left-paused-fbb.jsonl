@@ -1,0 +1,16 @@
+# Recorded by driver_live_test.dart against test-bbs; do not edit.
+{"t":1.0,"dir":"tx","data":"pager\r"}
+{"t":1.0,"dir":"tx","data":"PASSWORD\r","secret":true}
+{"t":1.0,"dir":"tx","data":"BBS\r"}
+{"t":1.029,"dir":"rx","data":"TEST:Q0TST} Connected to BBS\r"}
+{"t":1.069,"dir":"rx","data":"[BPQ-6.0.26.1-B2FWIHJM$]\rHello Pat Pager. Latest Message is 32, Last listed is -9\rPlease enter your Home BBS using the Home command.\rYou may also enter your QTH and ZIP/Postcode using qth and zip commands.\r"}
+{"t":7.001,"dir":"tx","data":"A\r"}
+{"t":7.126,"dir":"rx","data":"de Q0TST>\r"}
+{"t":7.727,"dir":"tx","data":"LB\r"}
+{"t":7.833,"dir":"rx","data":"32     08-Dec BN     216 ALL    @GBR    Q0PAG  Paged long\r31     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 20\r30     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 19\r29     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 18\r28     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 17\r27     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 16\r26     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 15\r25     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 14\r24     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 13\r<A>bort, <R Msg(s)>, <CR> = Continue..>"}
+{"t":8.434,"dir":"tx","data":"\r"}
+{"t":8.54,"dir":"rx","data":"23     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 12\r22     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 11\r21     08-Dec BN      10 ALL    @GBR    Q0PAG  Paged 10\r20     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 9\r19     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 8\r18     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 7\r17     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 6\r16     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 5\r15     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 4\r<A>bort, <R Msg(s)>, <CR> = Continue..>"}
+{"t":9.141,"dir":"tx","data":"\r"}
+{"t":9.247,"dir":"rx","data":"14     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 3\r13     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 2\r12     08-Dec BN       9 ALL    @GBR    Q0PAG  Paged 1\r6      08-Dec BN       7 ALL    @GBR    Q0USR  Once only\r3      08-Dec BN      16 ALL    @GBR    Q0USR  Driver bulletin\rde Q0TST>\r"}
+{"t":9.248,"dir":"tx","data":"B\r"}
+{"t":10.349,"dir":"rx","data":"Disconnected from Node - Telnet Session kept\r\n"}

@@ -1,0 +1,11 @@
+# Recorded by driver_live_test.dart against test-bbs; do not edit.
+{"t":0.0,"dir":"tx","data":"pager\r"}
+{"t":0.0,"dir":"tx","data":"PASSWORD\r","secret":true}
+{"t":0.0,"dir":"tx","data":"BBS\r"}
+{"t":0.029,"dir":"rx","data":"TEST:Q0TST} Connected to BBS\r"}
+{"t":0.11,"dir":"rx","data":"[BPQ-6.0.26.1-B2FWIHJM$]\rPlease enter your Name\r>\r"}
+{"t":0.11,"dir":"tx","data":"Pat Pager\r"}
+{"t":0.11,"dir":"tx","data":"OP 10\r"}
+{"t":0.212,"dir":"rx","data":"Hello Pat Pager. Latest Message is 11, Last listed is -9\rPlease enter your Home BBS using the Home command.\rYou may also enter your QTH and ZIP/Postcode using qth and zip commands.\rde Q0TST>\rPage Length is 10\rde Q0TST>\r"}
+{"t":0.212,"dir":"tx","data":"B\r"}
+{"t":1.313,"dir":"rx","data":"Disconnected from Node - Telnet Session kept\r\n"}

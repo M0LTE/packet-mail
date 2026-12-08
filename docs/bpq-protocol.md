@@ -95,7 +95,7 @@ In order (BBSUtilities.c `Connected()`, 10727-11069):
    - If the user record has no name (and `AllowAnon` is off): `Please enter your Name\r>\r` **[C]** (MailDataDefs.c:117, BBSUtilities.c:11048-11052). The next line, whatever it is, becomes the name (truncated to 17 bytes), then the welcome follows **[C]** (12715-12727). An empty line sets an empty name, so the prompt reappears next login **[I]**. With `AllowAnon`, the name is set to the callsign and no prompt is sent **[C]** (11042-11043).
    - Welcome (`SendWelcomeMsg`, 1932-1947): one of three configurable texts, chosen by expert flag, then new-user, then normal. Default for normal and new users: `Hello $I. Latest Message is $L, Last listed is $Z\r\n`; default expert welcome is empty. **[C]** (10464-10489)
 5. Unless `DontNeedHomeBBS` is set, users with no home BBS get: `Please enter your Home BBS using the Home command.\rYou may also enter your QTH and ZIP/Postcode using qth and zip commands.\r` **[C]** (1941-1942)
-6. The prompt (section 3).
+6. The prompt (section 3), unless the user has a listing left paused from an earlier session: then nothing follows the welcome (section 4).
 
 There are **no** separate QTH or home BBS prompts for new users; only the name is prompted for. **[C]**
 
@@ -141,6 +141,15 @@ Two paging mechanisms exist:
    - `R n [n ...]`: read those messages, then the pause text again.
    - `C` or empty line: continue listing; prompt at the end.
    - anything else: `<A>bort, <R Message>, <CR> = Continue..>` (note the different wording).
+
+**A listing left paused outlives the session.** The listing state (`ListActive`, `ListSuspended`) lives in the user record's `TempUserInfo`, which is allocated when the user database is loaded and never reset on connect or disconnect **[C]** (bpqmail.h:379-391; BBSUtilities.c:818, 901, 984). A session that ends at a listing pause, for example a terminal closed at `<A>bort, <R Msg(s)>, <CR> = Continue..>`, leaves `ListSuspended` set. Every later session for that user, on any port, gets the SID and the welcome but **no prompt**, because `SendPrompt` returns early while it is set (1950-1953), and its first line goes to the paused listing (12759-12764) rather than the command parser. It stays like that until the user answers the pause or the BBS restarts. A terminal user hardly notices (typing a command just shows the pause text); a client waiting for the prompt waits forever. Reproduced on 6.0.25.40 and 6.0.26.1: `OP 10`, `LB` with more than 9 bulletins, disconnect at the pause, connect again. This is what a field report on 6.0.25.40 showed: `Connected to BBS`, the SID and the sysop's welcome, then nothing. **[R]**
+
+`A` is the safe answer: at a suspended listing it abandons it and sends the prompt; otherwise it is the `Abort` command, which sends `\rOutput aborted\r` and the prompt (12939-12950). An empty line would resume the old listing instead.
+
+What the driver does:
+
+- **At login,** if the SID has arrived and then nothing more for 3 s with no prompt, it sends `A` once and reads the prompt. If a slow prompt arrives after all, the second prompt that `A` brings (`Output aborted`) is read and dropped, so it is never taken for the first command's reply. Recorded in `test/fixtures/driver/paging-leave-paused-*.jsonl` and `paging-left-paused-*.jsonl` (test-bbs user `pager`).
+- **In any reply,** a pause text at the very end of what has arrived, with nothing after it for 600 ms, gets an empty line, which continues both kinds of paging, and the pause text is cut out of the reply. Text that only looks like a pause (more follows straight away, as in a message body) is left alone. The user's page length is never changed. Recorded in `paging-list.jsonl` (two listing pauses in `LB`, three output pauses reading a 25-line message).
 
 ## 5. Per-user flags that change output
 
@@ -473,9 +482,9 @@ Idle timeout: the BBS sets the session idle time to 900 s (`USERIDLETIME`); the 
 2. If no BBS output has arrived, send `BBS\r`. Wait for `Connected to`, then the SID and either the name prompt or the welcome plus prompt.
 3. If the name prompt appears, send the identity's name.
 4. Send `\r` and capture the prompt line.
-5. `OP` to read the page length, then `OP 0`.
-6. Work: `LM`/`LLP n` for personal mail, `LB n-m` or `LLB n` for bulletins, `R n`, `SP`/`SB`, `K n`.
-7. Restore `OP n` if it was non-zero, `B`, close the socket.
+5. If the welcome comes with no prompt, send `A` (a listing left paused, section 4).
+6. Work: `LM`/`LLP n` for personal mail, `LB n-m` or `LLB n` for bulletins, `R n`, `SP`/`SB`, `K n`. Answer any paging pause with an empty line.
+7. `B`, close the socket.
 
 ## 16. Open questions for a live session
 
@@ -519,4 +528,4 @@ Recorded 2026-10-28 with `test-bbs/record-all.sh` against Tom's `m0lte/linbpq:6.
 - **Cancel**: an empty title gives `*** Message Cancelled\r`.
 - **Bulletin to an area with no forwarding** adds `@BBS specified, but no forwarding info is available - msg may not be delivered\r` after the confirmation.
 - **Read output** ends with a blank line or two, then `[End of Message #N from CALL]\r`, then the prompt. Locally written messages have no `R:` lines.
-- **Telnet port** differs only at the start: telnet negotiation bytes (IAC WILL SUPPRESS-GO-AHEAD, IAC WILL ECHO), `user:` and `password:` prompts with no line end, `\r\nConnected to Q0TST's Telnet Server\r\n\r\n`, and CRLF line ends throughout. The FBB port uses CR only.
+- **Telnet port** differs only at the start: telnet negotiation bytes (IAC WILL SUPPRESS-GO-AHEAD, IAC WILL ECHO), `user:` and `password:` prompts with no line end, `\r\nConnected to Q0TST's Telnet Server\r\n\r\n`, and CRLF line ends throughout. The FBB port uses CR only. The prompts (`LOGINPROMPT`, `PASSWORDPROMPT`) and the greeting (`CTEXT`) are the sysop's to change; a field report showed `username:`. The driver takes any short last line ending in a colon as a prompt, and after the password treats either prompt coming back as a refusal and anything else as the greeting. Covered by hand-made replays, not recordings.

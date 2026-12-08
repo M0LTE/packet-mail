@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
+
 import '../address.dart';
 import '../ansi.dart';
 import '../charset.dart';
@@ -103,14 +105,64 @@ class BpqDriver implements MailDriver {
   /// the node into an error at once.
   Future<String> _read(Pattern pattern, {bool keepCodes = false, bool body = false}) async {
     try {
-      return await _session.readUntil(
+      return await _readPaged(
         pattern,
-        timeout: timeout,
         keepCodes: keepCodes,
         abortOn: _endPattern(body: body),
       );
     } on SessionInterrupted {
       throw _sessionEnded();
+    }
+  }
+
+  /// The pause BPQ puts in long output for a user with a page length set
+  /// (`OP n`, docs/bpq-protocol.md 4): no CR after it, then nothing until the
+  /// user answers. A listing words it differently from other output.
+  static const _pause = r'<A>bort, (?:<R Msg\(s\)>, <CR> = |<CR> )Continue\.\.>';
+  static final _pauseAtEnd = RegExp('$_pause\$');
+
+  /// [LineSession.readUntil] for [pattern], answering paging pauses on the
+  /// way: a pause at the end of what has arrived, with nothing after it for a
+  /// moment, gets an empty line, which continues the output. Pauses are left
+  /// out of what is returned. If output stops for [stall] with neither,
+  /// [stalled] is given what has arrived and says whether it sent something
+  /// to get the BBS going again.
+  Future<String> _readPaged(
+    Pattern pattern, {
+    bool keepCodes = false,
+    Pattern? abortOn,
+    Duration? stall,
+    Future<bool> Function(String received)? stalled,
+  }) async {
+    final wanted = pattern is RegExp ? pattern.pattern : RegExp.escape(pattern as String);
+    final either = RegExp('(?:$wanted)|$_pause\$');
+    final out = StringBuffer();
+    var deadline = clock.now().add(timeout);
+    while (true) {
+      final left = deadline.difference(clock.now());
+      final wait = stall == null ? left : _atMost(left, stall);
+      final before = _session.pending;
+      final String part;
+      try {
+        part = await _session.readUntil(either, timeout: wait, keepCodes: keepCodes, abortOn: abortOn);
+      } on SessionTimeout catch (e) {
+        if (wait >= left) throw SessionTimeout(pattern, '$out${e.received}');
+        // Only a quiet spell counts as stalled, not output still arriving.
+        if (_session.pending == before && stalled != null && await stalled('$out${_session.pending}')) {
+          deadline = clock.now().add(timeout);
+        }
+        continue;
+      }
+      if (!_pauseAtEnd.hasMatch(part)) return '$out$part';
+      await _session.settle(quiet: _startupQuiet, max: _atMost(timeout, _signOffWait));
+      if (_session.pending.isNotEmpty) {
+        // More came straight after it, so it was text that only looked like a pause.
+        out.write(part);
+        continue;
+      }
+      out.write(part.replaceFirst(_pauseAtEnd, ''));
+      await _session.sendLine('');
+      deadline = clock.now().add(timeout);
     }
   }
 
@@ -170,6 +222,14 @@ class BpqDriver implements MailDriver {
 
   static final _anyPrompt = RegExp(r'(?:^|\r)([^\r]*>)\r');
   static final _loginRefused = RegExp(r'(?:user|password):\s*$');
+
+  /// A telnet port's user name or password prompt: `user:` and `password:`
+  /// unless the sysop changed them (`LOGINPROMPT`, `PASSWORDPROMPT`), so any
+  /// short last line ending in a colon.
+  static final _askPrompt = RegExp(r'(?:^|[\r\n])[^\r\n]{1,40}: ?$');
+
+  static String _lastLine(String text) => text.split(RegExp(r'[\r\n]')).last.trim();
+
   static const _refusedMessage = 'The BBS did not accept the user name or password.';
   static const _telnetPortMessage =
       "This looks like the BBS's telnet port. Choose Telnet port (experimental), or use the FBB port number.";
@@ -217,6 +277,14 @@ class BpqDriver implements MailDriver {
   /// How long after `Connected to` an application may take to show it is the BBS.
   static const _connectedWait = Duration(seconds: 10);
 
+  /// How long the BBS may go quiet after its SID before the missing prompt
+  /// is taken as a listing left paused. BPQ sends the SID, welcome and prompt
+  /// together, so this is generous.
+  static const _noPromptWait = Duration(seconds: 3);
+
+  /// What `A` gets when nothing was paused: `\rOutput aborted\r` and the prompt.
+  static final _lateAbort = RegExp(r'^[\r\n]*Output aborted\r[^\r]*>\r');
+
   /// A new user's name prompt answered by a `BBS` line.
   static final _nameTaken = RegExp(r'(?:^|\r)Hello BBS\.');
 
@@ -234,16 +302,27 @@ class BpqDriver implements MailDriver {
     if (port == BpqPort.telnet) {
       final String greeting;
       try {
-        greeting = await _session.readUntil(RegExp('user:|Callsign: '), timeout: _atMost(timeout, _loginPromptWait));
+        greeting = await _session.readUntil(_askPrompt, timeout: _atMost(timeout, _loginPromptWait));
       } on SessionTimeout {
         throw BbsError(BbsErrorKind.wrongPort, _fbbPortMessage);
       }
       if (greetsLikeXRouter(greeting)) throw BbsError(BbsErrorKind.wrongPort, choseWronglyXRouter);
+      final asks = {_lastLine(greeting)};
       await _session.sendLine(user);
-      await _session.readUntil('password:', timeout: timeout);
+      asks.add(_lastLine(await _session.readUntil(_askPrompt, timeout: timeout)));
       await _session.sendSecretLine(password);
-      final r = await _session.readUntil(RegExp(r'Telnet Server\r|password:|user:'), timeout: timeout);
-      if (_loginRefused.hasMatch(r)) throw BbsError(BbsErrorKind.loginFailed, _refusedMessage);
+      // A good password gets the port's greeting (CTEXT, `Connected to ...
+      // Telnet Server` unless the sysop changed it); a bad one, either prompt
+      // again. Both prompts can be changed too, so they are taken as they came.
+      if (!await _session.sees(RegExp(r'\S'), timeout: timeout)) {
+        throw SessionTimeout('the reply to the password', _session.pending);
+      }
+      if (_session.pending.contains('Telnet Server\r')) {
+        await _session.readUntil('Telnet Server\r', timeout: timeout);
+      } else {
+        await _session.settle(quiet: _startupQuiet, max: timeout);
+        if (asks.contains(_lastLine(_session.pending))) throw BbsError(BbsErrorKind.loginFailed, _refusedMessage);
+      }
       await _enterBbs();
     } else {
       // Anything that greets before we speak is not an FBB port.
@@ -257,8 +336,26 @@ class BpqDriver implements MailDriver {
     }
 
     String text;
+    var abandoned = false;
     try {
-      text = await _session.readUntil(RegExp('${_anyPrompt.pattern}|user:|password:'), timeout: timeout);
+      text = await _readPaged(
+        RegExp('${_anyPrompt.pattern}|user:|password:'),
+        stall: _noPromptWait,
+        stalled: (received) async {
+          if (abandoned || !received.contains('[BPQ-')) return false;
+          // The BBS greeted us but sent no prompt: it is still at a listing
+          // left paused in an earlier session, which BPQ keeps with the user,
+          // not the session (docs/bpq-protocol.md 4). `A` abandons it.
+          abandoned = true;
+          await _session.sendLine('A');
+          return true;
+        },
+      );
+      if (abandoned) {
+        // If the prompt was only slow after all, `A` gets a second one.
+        await _session.settle(quiet: _startupQuiet, max: _atMost(timeout, _signOffWait));
+        if (_lateAbort.hasMatch(_session.pending)) text += await _session.readUntil(_lateAbort, timeout: timeout);
+      }
     } on SessionTimeout catch (e) {
       // An XRouter node whose greeting came too late to catch above.
       if (greetsLikeXRouter(e.received)) throw BbsError(BbsErrorKind.wrongPort, choseWronglyXRouter);
@@ -306,7 +403,7 @@ class BpqDriver implements MailDriver {
         break;
       case null:
         // Never send a line straight after the password here: LinBPQ 6.0.26.1 can crash on it (https://github.com/M0LTE/linbpq/issues/86).
-        final started = DateTime.now();
+        final started = clock.now();
         final seen = await _session.sees(_somethingStarted, timeout: _atMost(timeout, _bbsStartWait));
         if (!seen) {
           _learnStartsBbs(false);
@@ -319,7 +416,7 @@ class BpqDriver implements MailDriver {
         if (!_nodeHeader.hasMatch(_session.pending)) return; // A login refusal: the caller reads it.
         // The node is talking. Let it finish before deciding what it said, as
         // the header may arrive apart from the rest.
-        final left = _atMost(timeout, _bbsStartWait) - DateTime.now().difference(started);
+        final left = _atMost(timeout, _bbsStartWait) - clock.now().difference(started);
         await _session.settle(quiet: _startupQuiet, max: left);
         if (_bbsBanner.hasMatch(_session.pending)) {
           _learnStartsBbs(true);

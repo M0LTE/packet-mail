@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:mail_core/mail_core.dart';
 import 'package:test/test.dart';
 
@@ -11,6 +12,121 @@ void main() {
   group('replayed', () {
     defineScenarios((scenario, port) async =>
         ReplayTransport(Recording.parse(File('test/fixtures/driver/$scenario.jsonl').readAsStringSync())));
+  });
+
+  Future<Transport> replay(String scenario, BpqPort port) async =>
+      ReplayTransport(Recording.parse(File('test/fixtures/driver/$scenario.jsonl').readAsStringSync()));
+
+  group('replayed with a page length set, on a fake clock', () {
+    for (final (name, body) in pagingScenarios(replay)) {
+      test(name, () => onFakeClock((_) => body()));
+    }
+  });
+
+  group('a BBS that greets but sends no prompt (a listing left paused)', () {
+    // Shaped on a field report (BPQ 6.0.25.40, FBB port); callsigns made up.
+    // The welcome is the sysop's own text, with no prompt after it.
+    String fixture(List<String> after) => [
+      '{"dir":"tx","data":"user\r"}',
+      '{"dir":"tx","data":"PASSWORD\r","secret":true}',
+      '{"dir":"rx","data":"NODE:Q0NOD-7} Connected to BBS\r[BPQ-6.0.25.40-B12FWIHJM\$]\rQ0NOD-1 BBS\r"}',
+      '{"dir":"tx","data":"A\r"}',
+      ...after,
+    ].map((l) => l.replaceAll('\r', r'\r')).join('\n');
+
+    test(
+      'A abandons it after 3 s of quiet, and the session works',
+      () => onFakeClock((async) async {
+        final t = ReplayTransport(
+          Recording.parse(
+            fixture([
+              '{"dir":"rx","data":"de Q0NOD>\r"}',
+              '{"dir":"tx","data":"I Q0OTH\r"}',
+              '{"dir":"rx","data":"Q0OTH  Q0TST.#42.GBR.EURO Tom  Reading \rde Q0NOD>\r"}',
+            ]),
+          ),
+        );
+        final learned = <bool?>[];
+        final d = driverFor(t, BpqPort.fbb, startsBbs: null, onStartsBbs: learned.add);
+        final start = async.elapsed;
+        await d.logIn(user: 'user', password: 'user', name: 'x');
+        expect(async.elapsed - start, greaterThanOrEqualTo(const Duration(seconds: 3)));
+        expect(learned, [true]);
+        expect(d.bbsCall, 'Q0NOD');
+        expect(await d.lookUpHomeBbs('Q0OTH'), 'Q0TST.#42.GBR.EURO');
+        expect(t.finished, isTrue);
+      }),
+    );
+
+    test(
+      'a prompt that was only slow: the second prompt A brings is not taken for a reply',
+      () => onFakeClock((async) async {
+        final t = ReplayTransport(
+          Recording.parse(
+            fixture([
+              '{"dir":"rx","data":"de Q0NOD>\r\rOutput aborted\rde Q0NOD>\r"}',
+              '{"dir":"tx","data":"I Q0OTH\r"}',
+              '{"dir":"rx","data":"Q0OTH  Q0TST.#42.GBR.EURO Tom  Reading \rde Q0NOD>\r"}',
+            ]),
+          ),
+        );
+        final d = driverFor(t, BpqPort.fbb, startsBbs: null);
+        await d.logIn(user: 'user', password: 'user', name: 'x');
+        expect(await d.lookUpHomeBbs('Q0OTH'), 'Q0TST.#42.GBR.EURO');
+        expect(t.finished, isTrue);
+      }),
+    );
+
+    test(
+      'nothing at all after A still times out',
+      () => onFakeClock((async) async {
+        final t = ReplayTransport(Recording.parse(fixture([])));
+        final d = driverFor(t, BpqPort.fbb, startsBbs: true);
+        await expectLater(d.logIn(user: 'user', password: 'user', name: 'x'), throwsA(isA<SessionTimeout>()));
+      }),
+    );
+  });
+
+  group('a telnet port with its own prompts and greeting', () {
+    // Shaped on a field report: LOGINPROMPT=username:; the rest made up.
+    String fixture(List<String> after) => [
+      r'{"dir":"rx","data":"\u00ff\u00fb\u0003\u00ff\u00fb\u0001username:"}',
+      '{"dir":"tx","data":"user\r"}',
+      '{"dir":"rx","data":"Password :"}',
+      '{"dir":"tx","data":"PASSWORD\r","secret":true}',
+      ...after,
+    ].map((l) => l.replaceAll('\r', r'\r').replaceAll('\n', r'\n')).join('\n');
+
+    test(
+      'logs in',
+      () => onFakeClock((async) async {
+        final t = ReplayTransport(
+          Recording.parse(
+            fixture([
+              '{"dir":"rx","data":"\r\nWelcome to the Q0NOD node\r\n"}',
+              '{"dir":"tx","data":"BBS\r"}',
+              '{"dir":"rx","data":"NODE:Q0NOD-7} Connected to BBS\r\n[BPQ-6.0.25.40-B2FWIHJM\$]\r\nde Q0NOD>\r\n"}',
+            ]),
+          ),
+        );
+        final d = driverFor(t, BpqPort.telnet);
+        await d.logIn(user: 'user', password: 'user', name: 'x');
+        expect(d.bbsCall, 'Q0NOD');
+        expect(t.finished, isTrue);
+      }),
+    );
+
+    test(
+      'a refused password is told apart from the greeting',
+      () => onFakeClock((async) async {
+        final t = ReplayTransport(Recording.parse(fixture(['{"dir":"rx","data":"Password :"}'])));
+        final d = driverFor(t, BpqPort.telnet);
+        await expectLater(
+          d.logIn(user: 'user', password: 'user', name: 'x'),
+          throwsA(isA<BbsError>().having((e) => e.kind, 'kind', BbsErrorKind.loginFailed)),
+        );
+      }),
+    );
   });
 
   test('FBB chosen on a telnet port whose greeting is already here sends nothing', () async {
@@ -352,4 +468,30 @@ class _Scripted implements Transport {
 
   @override
   Future<void> close() async {}
+}
+
+/// Runs [body] to the end on a fake clock, moving time on whenever it waits.
+/// Between steps it also lets real microtasks run: a cancelled subscription
+/// completes outside the fake zone.
+Future<void> onFakeClock(Future<void> Function(FakeAsync async) body) async {
+  final fake = FakeAsync();
+  var done = false;
+  Object? error;
+  StackTrace? trace;
+  fake.run((async) {
+    body(async).then(
+      (_) => done = true,
+      onError: (Object e, StackTrace s) {
+        error = e;
+        trace = s;
+        done = true;
+      },
+    );
+  });
+  for (var i = 0; !done && i < 36000; i++) {
+    fake.elapse(const Duration(milliseconds: 100));
+    await Future<void>.delayed(Duration.zero);
+  }
+  if (error != null) Error.throwWithStackTrace(error!, trace!);
+  expect(done, isTrue, reason: 'still waiting after an hour of fake time');
 }
