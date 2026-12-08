@@ -60,8 +60,9 @@ How this project is built and run, for coding agents and anyone else picking it 
   - Pushes to `master` only build and test.
   - A release is a three-part tag (`v1.0.4`), placed on the full SHA of a commit whose CI is green.
   - The tag uploads to TestFlight and submits that build for App Store review (released automatically once approved), uploads the signed Android bundle to Google Play production, and publishes a GitHub release named the way the stores show it, for example "Packet Mail 1.0.3 (98)".
+  - A test release, `test-v1.0.4`, only uploads to TestFlight and Google Play closed testing. Tagging `v1.0.4` on the same commit later promotes that build in both stores instead of uploading it again.
 - **Never move or reuse a pushed tag.** If a release run fails, fix it on master and release the next version.
-- **Ask Tom before tagging a release.** A tag is a public release on the App Store and Google Play, so it needs his go-ahead each time.
+- **Ask Tom before tagging a release.** A tag is a public release on the App Store and Google Play, so it needs his go-ahead each time. Test tags need it too.
 
 ## Feedback
 

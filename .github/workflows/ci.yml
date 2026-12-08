@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [master]
-    tags: ['v*']
+    tags: ['v*', 'test-v*']
   pull_request:
   workflow_dispatch:
     inputs:
@@ -26,8 +26,9 @@ jobs:
     outputs:
       name: ${{ steps.v.outputs.name }}
       code: ${{ steps.v.outputs.code }}
+      test: ${{ steps.v.outputs.test }}
     env:
-      REL_TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+      REL_TAG: ${{ inputs.release_tag || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
       LEGACY_BUILD: ${{ inputs.build_number }}
     steps:
       - uses: actions/checkout@v4
@@ -40,8 +41,11 @@ jobs:
           read_version() { sed -n -E 's/^version:[[:space:]]*([^[:space:]#]+).*/\1/p'; }
           line=$(read_version < pubspec.yaml)
           name=${line%%+*}; code=${line#*+}
+          # test-v1.2.3 is a test release of 1.2.3: TestFlight and Google Play closed testing only.
+          test=false
+          case "$REL_TAG" in test-*) test=true ;; esac
           if [ -n "$REL_TAG" ]; then
-            tag=${REL_TAG#v}; tag=${tag%%-*}
+            tag=${REL_TAG#test-}; tag=${tag#v}; tag=${tag%%-*}
             if [ "$tag" != "$name" ]; then
               if [ -n "$LEGACY_BUILD" ]; then
                 # A tag from before the version lived in pubspec.yaml: name from the tag, code given by hand.
@@ -61,11 +65,13 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$REL_TAG" ]; then
             # A new release tag needs a code above every earlier release's. Tags before v1.0.23 used
             # the CI run number, up to build 179; later ones carry their version in pubspec.yaml.
+            # Test releases count too, except this tag's own test release (same commit, same code).
             highest=179; highest_tag="the old run-number builds"
-            for t in $(git tag -l 'v*'); do
+            for t in $(git tag -l 'v*' 'test-v*'); do
               [ "$t" = "$REL_TAG" ] && continue
+              if [ "$t" = "test-$REL_TAG" ] && [ "$(git rev-parse "$t^{commit}")" = "$(git rev-parse HEAD)" ]; then continue; fi
               v=$(git show "$t:pubspec.yaml" 2>/dev/null | read_version) || continue
-              tv=${t#v}; tv=${tv%%-*}
+              tv=${t#test-}; tv=${tv#v}; tv=${tv%%-*}
               [ "${v%%+*}" = "$tv" ] || continue
               c=${v#*+}
               if [ "$c" -gt "$highest" ]; then highest=$c; highest_tag=$t; fi
@@ -75,9 +81,45 @@ jobs:
               exit 1
             fi
           fi
-          echo "Version $name, build $code"
+          echo "Version $name, build $code, test release: $test"
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "test=$test" >> "$GITHUB_OUTPUT"
+
+  stores:
+    name: Check the stores for a test release
+    needs: version
+    if: startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      ios: ${{ steps.ios.outputs.build }}
+      play: ${{ steps.play.outputs.build }}
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      VERSION: ${{ needs.version.outputs.name }}
+      BUILD: ${{ needs.version.outputs.code }}
+    steps:
+      # A release tag on a build the stores already have from a test release promotes that build
+      # instead of uploading it again, which both stores would refuse.
+      - uses: actions/checkout@v4
+        if: needs.version.outputs.test != 'true'
+      - name: Is this build on TestFlight already?
+        id: ios
+        if: needs.version.outputs.test != 'true' && env.ASC_KEY_P8 != ''
+        run: |
+          build=$(python3 .github/scripts/stores.py testflight "$VERSION" "$BUILD")
+          echo "TestFlight: $build"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+      - name: Is this version code on Google Play already?
+        id: play
+        if: needs.version.outputs.test != 'true' && env.PLAY_JSON != ''
+        run: |
+          build=$(python3 .github/scripts/stores.py play "$BUILD")
+          echo "Google Play: $build"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
 
   test:
     runs-on: ubuntu-latest
@@ -237,8 +279,8 @@ jobs:
 
   testflight:
     name: Upload to TestFlight
-    needs: [version, test, bbs, xrouter]
-    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: [version, stores, test, bbs, xrouter]
+    if: startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
     runs-on: xcode-27
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -249,7 +291,9 @@ jobs:
       - name: Skip until signing is set up
         id: ready
         run: |
-          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$TEAM_ID" ]; then
+          if [ "${{ needs.stores.outputs.ios }}" = uploaded ]; then
+            echo "Already on TestFlight from the test release; the App Store job submits that build."
+          elif [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] && [ -n "$TEAM_ID" ]; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           else
             echo "TestFlight upload skipped: needs secrets ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 and variable APPLE_TEAM_ID."
@@ -291,8 +335,8 @@ jobs:
 
   app-store:
     name: Submit to the App Store
-    needs: [version, testflight]
-    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: [version, stores, testflight]
+    if: startsWith(github.ref, 'refs/tags/') && github.event_name == 'push' && needs.version.outputs.test != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -300,6 +344,9 @@ jobs:
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       VERSION: ${{ needs.version.outputs.name }}
+      BUILD: ${{ needs.version.outputs.code }}
+      # Submit the build the test release uploaded, by its number, rather than wait for a new one.
+      PROMOTE: ${{ needs.stores.outputs.ios == 'uploaded' }}
     steps:
       - name: Skip until signing is set up
         id: ready
@@ -331,7 +378,7 @@ jobs:
   android-release:
     name: Signed Android app bundle
     needs: [version, test, bbs, xrouter]
-    if: (startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    if: (startsWith(github.ref, 'refs/tags/') && github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
     runs-on: ubuntu-latest
     env:
       KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
@@ -398,7 +445,8 @@ jobs:
   github-release:
     name: GitHub release
     needs: [version, android-release]
-    if: (startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    # No GitHub release for a test release.
+    if: ((startsWith(github.ref, 'refs/tags/') && github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')) && needs.version.outputs.test != 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -456,11 +504,15 @@ jobs:
 
   google-play:
     name: Upload to Google Play
-    needs: [version, android-release]
-    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    needs: [version, stores, android-release]
+    if: startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
     runs-on: ubuntu-latest
     env:
       PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      BUILD: ${{ needs.version.outputs.code }}
+      # A test release goes to closed testing. A release of a build already on Google Play from
+      # its test release promotes that build to production; otherwise the bundle goes straight there.
+      MODE: ${{ needs.version.outputs.test == 'true' && 'test' || (needs.stores.outputs.play == 'uploaded' && 'promote' || 'upload') }}
     steps:
       - name: Skip until Play access is set up
         id: ready
@@ -473,7 +525,7 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.ready.outputs.go
       - uses: actions/download-artifact@v4
-        if: steps.ready.outputs.go
+        if: steps.ready.outputs.go && env.MODE != 'promote'
         with:
           name: packet-mail-android-bundle
           path: bundle
@@ -490,11 +542,15 @@ jobs:
           fi
           head -c 500 whatsnew/whatsnew-en-GB > whatsnew/tmp && mv whatsnew/tmp whatsnew/whatsnew-en-GB
       - uses: r0adkll/upload-google-play@v1
-        if: steps.ready.outputs.go
+        if: steps.ready.outputs.go && env.MODE != 'promote'
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: m0lte.packetmail
           releaseFiles: bundle/app-release.aab
-          tracks: production
+          # alpha is the closed testing track.
+          tracks: ${{ env.MODE == 'test' && 'alpha' || 'production' }}
           status: completed
           whatsNewDirectory: whatsnew
+      - name: Promote the test release's build to production
+        if: steps.ready.outputs.go && env.MODE == 'promote'
+        run: python3 .github/scripts/stores.py promote "$BUILD" whatsnew/whatsnew-en-GB
