@@ -15,9 +15,12 @@ import 'layout.dart';
 /// Something we wrote: each recipient's state, then the text as sent. A
 /// message nothing has been tried for yet can be cancelled.
 class OutgoingScreen extends ConsumerWidget {
-  const OutgoingScreen({super.key, required this.outgoingId, required this.from});
+  const OutgoingScreen({super.key, required this.outgoingId, required this.from, this.fromOriginal = false});
 
   final int outgoingId;
+
+  /// Opened from the message this replies to, so the link back just goes back.
+  final bool fromOriginal;
 
   /// Where we came from, for the back link.
   final String from;
@@ -32,7 +35,7 @@ class OutgoingScreen extends ConsumerWidget {
     final hdr = text.bodySmall?.copyWith(fontSize: 12.5, height: 1.6, color: Logbook.inkSoft);
     final listings = item == null
         ? const <int, SentListing>{}
-        : (mergeSent([item], ref.watch(sentListingsProvider).value ?? const []).first as PhoneSent).listings;
+        : listingsFor(item, ref.watch(sentListingsProvider).value ?? const []);
     final home = ref.watch(identityProvider).value?.homeBbs;
 
     return Scaffold(
@@ -76,6 +79,25 @@ class OutgoingScreen extends ConsumerWidget {
                         ].join(' '),
                         style: hdr,
                       ),
+                      if (item.message.replyTo case final id?)
+                        if (ref.watch(messageProvider(id)).value case final original? when !original.pendingKill)
+                          TextButton.icon(
+                            key: const ValueKey('in-reply-to'),
+                            style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+                            onPressed: () => fromOriginal
+                                ? Navigator.of(context).maybePop()
+                                : Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => MessageScreen(messageId: id, from: 'Your reply'),
+                                    ),
+                                  ),
+                            icon: const Icon(Icons.reply, size: 18),
+                            label: Text(
+                              'In reply to ${bareCall(original.fromCall)}, '
+                              '${listWhen(original.date, ref.watch(clockProvider)())}',
+                              style: text.labelLarge?.calls,
+                            ),
+                          ),
                       const SizedBox(height: 8),
                       for (final r in item.recipients)
                         Padding(

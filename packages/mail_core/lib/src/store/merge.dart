@@ -34,8 +34,9 @@ Future<List<DuplicatePair>> findDuplicateConnections(MailStore store) async {
 
 /// Merges connection [dropId] into [keepId]: [keepId] keeps its settings and
 /// gains [dropId]'s addresses after its own; mail, Sent and the outbox move
-/// across, and the same BBS number on both is one message. Then [dropId] is
-/// deleted. Its password is the caller's to remove.
+/// across, and the same BBS number on both is one message, which keeps the
+/// replies to either. Then [dropId] is deleted. Its password is the caller's
+/// to remove.
 Future<void> mergeConnections(MailStore store, {required int keepId, required int dropId}) => store.transaction(() async {
       final keep = await (store.select(store.connections)..where((c) => c.id.equals(keepId))).getSingleOrNull();
       final drop = await (store.select(store.connections)..where((c) => c.id.equals(dropId))).getSingleOrNull();
@@ -69,6 +70,8 @@ Future<void> mergeConnections(MailStore store, {required int keepId, required in
           pendingKill: Value(k.pendingKill || m.pendingKill),
           lastListedAt: Value(k.lastListedAt.isAfter(m.lastListedAt) ? k.lastListedAt : m.lastListedAt),
         ));
+        await (store.update(store.outgoing)..where((o) => o.replyTo.equals(m.id)))
+            .write(OutgoingCompanion(replyTo: Value(k.id)));
         await (store.delete(store.messages)..where((t) => t.id.equals(m.id))).go();
       }
 

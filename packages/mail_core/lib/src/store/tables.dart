@@ -143,6 +143,10 @@ class Outgoing extends Table {
 
   /// Set when the last recipient has been sent; until then it is in the outbox.
   DateTimeColumn get sentAt => dateTime().nullable()();
+
+  /// A reply written in the app: the message it answers, while that is
+  /// still on the phone.
+  IntColumn get replyTo => integer().nullable().references(Messages, #id, onDelete: KeyAction.setNull)();
 }
 
 /// One addressee of an outgoing message. Personal mail with several

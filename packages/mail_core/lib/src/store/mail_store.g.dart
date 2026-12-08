@@ -3178,6 +3178,20 @@ class $OutgoingTable extends Outgoing
     type: DriftSqlType.dateTime,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _replyToMeta = const VerificationMeta(
+    'replyTo',
+  );
+  @override
+  late final GeneratedColumn<int> replyTo = GeneratedColumn<int>(
+    'reply_to',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES messages (id) ON DELETE SET NULL',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3188,6 +3202,7 @@ class $OutgoingTable extends Outgoing
     bid,
     createdAt,
     sentAt,
+    replyTo,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3259,6 +3274,12 @@ class $OutgoingTable extends Outgoing
         sentAt.isAcceptableOrUnknown(data['sent_at']!, _sentAtMeta),
       );
     }
+    if (data.containsKey('reply_to')) {
+      context.handle(
+        _replyToMeta,
+        replyTo.isAcceptableOrUnknown(data['reply_to']!, _replyToMeta),
+      );
+    }
     return context;
   }
 
@@ -3300,6 +3321,10 @@ class $OutgoingTable extends Outgoing
         DriftSqlType.dateTime,
         data['${effectivePrefix}sent_at'],
       ),
+      replyTo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reply_to'],
+      ),
     );
   }
 
@@ -3324,6 +3349,10 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
 
   /// Set when the last recipient has been sent; until then it is in the outbox.
   final DateTime? sentAt;
+
+  /// A reply written in the app: the message it answers, while that is
+  /// still on the phone.
+  final int? replyTo;
   const OutgoingData({
     required this.id,
     required this.connectionId,
@@ -3333,6 +3362,7 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
     this.bid,
     required this.createdAt,
     this.sentAt,
+    this.replyTo,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3349,6 +3379,9 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
     if (!nullToAbsent || sentAt != null) {
       map['sent_at'] = Variable<DateTime>(sentAt);
     }
+    if (!nullToAbsent || replyTo != null) {
+      map['reply_to'] = Variable<int>(replyTo);
+    }
     return map;
   }
 
@@ -3364,6 +3397,9 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
       sentAt: sentAt == null && nullToAbsent
           ? const Value.absent()
           : Value(sentAt),
+      replyTo: replyTo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(replyTo),
     );
   }
 
@@ -3381,6 +3417,7 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
       bid: serializer.fromJson<String?>(json['bid']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       sentAt: serializer.fromJson<DateTime?>(json['sentAt']),
+      replyTo: serializer.fromJson<int?>(json['replyTo']),
     );
   }
   @override
@@ -3395,6 +3432,7 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
       'bid': serializer.toJson<String?>(bid),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'sentAt': serializer.toJson<DateTime?>(sentAt),
+      'replyTo': serializer.toJson<int?>(replyTo),
     };
   }
 
@@ -3407,6 +3445,7 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
     Value<String?> bid = const Value.absent(),
     DateTime? createdAt,
     Value<DateTime?> sentAt = const Value.absent(),
+    Value<int?> replyTo = const Value.absent(),
   }) => OutgoingData(
     id: id ?? this.id,
     connectionId: connectionId ?? this.connectionId,
@@ -3416,6 +3455,7 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
     bid: bid.present ? bid.value : this.bid,
     createdAt: createdAt ?? this.createdAt,
     sentAt: sentAt.present ? sentAt.value : this.sentAt,
+    replyTo: replyTo.present ? replyTo.value : this.replyTo,
   );
   OutgoingData copyWithCompanion(OutgoingCompanion data) {
     return OutgoingData(
@@ -3429,6 +3469,7 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
       bid: data.bid.present ? data.bid.value : this.bid,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       sentAt: data.sentAt.present ? data.sentAt.value : this.sentAt,
+      replyTo: data.replyTo.present ? data.replyTo.value : this.replyTo,
     );
   }
 
@@ -3442,7 +3483,8 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
           ..write('body: $body, ')
           ..write('bid: $bid, ')
           ..write('createdAt: $createdAt, ')
-          ..write('sentAt: $sentAt')
+          ..write('sentAt: $sentAt, ')
+          ..write('replyTo: $replyTo')
           ..write(')'))
         .toString();
   }
@@ -3457,6 +3499,7 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
     bid,
     createdAt,
     sentAt,
+    replyTo,
   );
   @override
   bool operator ==(Object other) =>
@@ -3469,7 +3512,8 @@ class OutgoingData extends DataClass implements Insertable<OutgoingData> {
           other.body == this.body &&
           other.bid == this.bid &&
           other.createdAt == this.createdAt &&
-          other.sentAt == this.sentAt);
+          other.sentAt == this.sentAt &&
+          other.replyTo == this.replyTo);
 }
 
 class OutgoingCompanion extends UpdateCompanion<OutgoingData> {
@@ -3481,6 +3525,7 @@ class OutgoingCompanion extends UpdateCompanion<OutgoingData> {
   final Value<String?> bid;
   final Value<DateTime> createdAt;
   final Value<DateTime?> sentAt;
+  final Value<int?> replyTo;
   const OutgoingCompanion({
     this.id = const Value.absent(),
     this.connectionId = const Value.absent(),
@@ -3490,6 +3535,7 @@ class OutgoingCompanion extends UpdateCompanion<OutgoingData> {
     this.bid = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.sentAt = const Value.absent(),
+    this.replyTo = const Value.absent(),
   });
   OutgoingCompanion.insert({
     this.id = const Value.absent(),
@@ -3500,6 +3546,7 @@ class OutgoingCompanion extends UpdateCompanion<OutgoingData> {
     this.bid = const Value.absent(),
     required DateTime createdAt,
     this.sentAt = const Value.absent(),
+    this.replyTo = const Value.absent(),
   }) : connectionId = Value(connectionId),
        type = Value(type),
        subject = Value(subject),
@@ -3514,6 +3561,7 @@ class OutgoingCompanion extends UpdateCompanion<OutgoingData> {
     Expression<String>? bid,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? sentAt,
+    Expression<int>? replyTo,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3524,6 +3572,7 @@ class OutgoingCompanion extends UpdateCompanion<OutgoingData> {
       if (bid != null) 'bid': bid,
       if (createdAt != null) 'created_at': createdAt,
       if (sentAt != null) 'sent_at': sentAt,
+      if (replyTo != null) 'reply_to': replyTo,
     });
   }
 
@@ -3536,6 +3585,7 @@ class OutgoingCompanion extends UpdateCompanion<OutgoingData> {
     Value<String?>? bid,
     Value<DateTime>? createdAt,
     Value<DateTime?>? sentAt,
+    Value<int?>? replyTo,
   }) {
     return OutgoingCompanion(
       id: id ?? this.id,
@@ -3546,6 +3596,7 @@ class OutgoingCompanion extends UpdateCompanion<OutgoingData> {
       bid: bid ?? this.bid,
       createdAt: createdAt ?? this.createdAt,
       sentAt: sentAt ?? this.sentAt,
+      replyTo: replyTo ?? this.replyTo,
     );
   }
 
@@ -3576,6 +3627,9 @@ class OutgoingCompanion extends UpdateCompanion<OutgoingData> {
     if (sentAt.present) {
       map['sent_at'] = Variable<DateTime>(sentAt.value);
     }
+    if (replyTo.present) {
+      map['reply_to'] = Variable<int>(replyTo.value);
+    }
     return map;
   }
 
@@ -3589,7 +3643,8 @@ class OutgoingCompanion extends UpdateCompanion<OutgoingData> {
           ..write('body: $body, ')
           ..write('bid: $bid, ')
           ..write('createdAt: $createdAt, ')
-          ..write('sentAt: $sentAt')
+          ..write('sentAt: $sentAt, ')
+          ..write('replyTo: $replyTo')
           ..write(')'))
         .toString();
   }
@@ -5060,6 +5115,13 @@ abstract class _$MailStore extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'messages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('outgoing', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'outgoing',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -6337,6 +6399,24 @@ final class $$MessagesTableReferences
       manager.$state.copyWith(prefetchedData: [item]),
     );
   }
+
+  static MultiTypedResultKey<$OutgoingTable, List<OutgoingData>>
+  _outgoingRefsTable(_$MailStore db) => MultiTypedResultKey.fromTable(
+    db.outgoing,
+    aliasName: 'messages__id__outgoing__reply_to',
+  );
+
+  $$OutgoingTableProcessedTableManager get outgoingRefs {
+    final manager = $$OutgoingTableTableManager(
+      $_db,
+      $_db.outgoing,
+    ).filter((f) => f.replyTo.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_outgoingRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$MessagesTableFilterComposer
@@ -6449,6 +6529,31 @@ class $$MessagesTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> outgoingRefs(
+    Expression<bool> Function($$OutgoingTableFilterComposer f) f,
+  ) {
+    final $$OutgoingTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outgoing,
+      getReferencedColumn: (t) => t.replyTo,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutgoingTableFilterComposer(
+            $db: $db,
+            $table: $db.outgoing,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 }
 
@@ -6648,6 +6753,31 @@ class $$MessagesTableAnnotationComposer
     );
     return composer;
   }
+
+  Expression<T> outgoingRefs<T extends Object>(
+    Expression<T> Function($$OutgoingTableAnnotationComposer a) f,
+  ) {
+    final $$OutgoingTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.outgoing,
+      getReferencedColumn: (t) => t.replyTo,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$OutgoingTableAnnotationComposer(
+            $db: $db,
+            $table: $db.outgoing,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MessagesTableTableManager
@@ -6663,7 +6793,7 @@ class $$MessagesTableTableManager
           $$MessagesTableUpdateCompanionBuilder,
           (Message, $$MessagesTableReferences),
           Message,
-          PrefetchHooks Function({bool connectionId})
+          PrefetchHooks Function({bool connectionId, bool outgoingRefs})
         > {
   $$MessagesTableTableManager(_$MailStore db, $MessagesTable table)
     : super(
@@ -6760,45 +6890,67 @@ class $$MessagesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({connectionId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (connectionId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.connectionId,
-                        referencedTable: $$MessagesTableReferences
-                            ._connectionIdTable(db),
-                        referencedColumn: $$MessagesTableReferences
-                            ._connectionIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({connectionId = false, outgoingRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [if (outgoingRefs) db.outgoing],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (connectionId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.connectionId,
+                            referencedTable: $$MessagesTableReferences
+                                ._connectionIdTable(db),
+                            referencedColumn: $$MessagesTableReferences
+                                ._connectionIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (outgoingRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Message,
+                          $MessagesTable,
+                          OutgoingData,
+                          $OutgoingTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MessagesTableReferences
+                              ._outgoingRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MessagesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).outgoingRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'reply_to',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -6815,7 +6967,7 @@ typedef $$MessagesTableProcessedTableManager =
       $$MessagesTableUpdateCompanionBuilder,
       (Message, $$MessagesTableReferences),
       Message,
-      PrefetchHooks Function({bool connectionId})
+      PrefetchHooks Function({bool connectionId, bool outgoingRefs})
     >;
 typedef $$SentListingsTableCreateCompanionBuilder =
     SentListingsCompanion Function({
@@ -7308,6 +7460,7 @@ typedef $$OutgoingTableCreateCompanionBuilder = OutgoingCompanion Function({
   Value<String?> bid,
   required DateTime createdAt,
   Value<DateTime?> sentAt,
+  Value<int?> replyTo,
 });
 typedef $$OutgoingTableUpdateCompanionBuilder = OutgoingCompanion Function({
   Value<int> id,
@@ -7318,6 +7471,7 @@ typedef $$OutgoingTableUpdateCompanionBuilder = OutgoingCompanion Function({
   Value<String?> bid,
   Value<DateTime> createdAt,
   Value<DateTime?> sentAt,
+  Value<int?> replyTo,
 });
 
 final class $$OutgoingTableReferences
@@ -7335,6 +7489,23 @@ final class $$OutgoingTableReferences
       $_db.connections,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_connectionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $MessagesTable _replyToTable(_$MailStore db) =>
+      db.messages.createAlias('outgoing__reply_to__messages__id');
+
+  $$MessagesTableProcessedTableManager? get replyTo {
+    final $_column = $_itemColumn<int>('reply_to');
+    if ($_column == null) return null;
+    final manager = $$MessagesTableTableManager(
+      $_db,
+      $_db.messages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_replyToTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -7420,6 +7591,29 @@ class $$OutgoingTableFilterComposer
           }) => $$ConnectionsTableFilterComposer(
             $db: $db,
             $table: $db.connections,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MessagesTableFilterComposer get replyTo {
+    final $$MessagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.replyTo,
+      referencedTable: $db.messages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessagesTableFilterComposer(
+            $db: $db,
+            $table: $db.messages,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7521,6 +7715,29 @@ class $$OutgoingTableOrderingComposer
     );
     return composer;
   }
+
+  $$MessagesTableOrderingComposer get replyTo {
+    final $$MessagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.replyTo,
+      referencedTable: $db.messages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.messages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$OutgoingTableAnnotationComposer
@@ -7576,6 +7793,29 @@ class $$OutgoingTableAnnotationComposer
     return composer;
   }
 
+  $$MessagesTableAnnotationComposer get replyTo {
+    final $$MessagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.replyTo,
+      referencedTable: $db.messages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MessagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.messages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> outgoingRecipientsRefs<T extends Object>(
     Expression<T> Function($$OutgoingRecipientsTableAnnotationComposer a) f,
   ) {
@@ -7618,6 +7858,7 @@ class $$OutgoingTableTableManager
           OutgoingData,
           PrefetchHooks Function({
             bool connectionId,
+            bool replyTo,
             bool outgoingRecipientsRefs,
           })
         > {
@@ -7642,6 +7883,7 @@ class $$OutgoingTableTableManager
                 Value<String?> bid = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime?> sentAt = const Value.absent(),
+                Value<int?> replyTo = const Value.absent(),
               }) => OutgoingCompanion(
                 id: id,
                 connectionId: connectionId,
@@ -7651,6 +7893,7 @@ class $$OutgoingTableTableManager
                 bid: bid,
                 createdAt: createdAt,
                 sentAt: sentAt,
+                replyTo: replyTo,
               ),
           createCompanionCallback:
               ({
@@ -7662,6 +7905,7 @@ class $$OutgoingTableTableManager
                 Value<String?> bid = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime?> sentAt = const Value.absent(),
+                Value<int?> replyTo = const Value.absent(),
               }) => OutgoingCompanion.insert(
                 id: id,
                 connectionId: connectionId,
@@ -7671,6 +7915,7 @@ class $$OutgoingTableTableManager
                 bid: bid,
                 createdAt: createdAt,
                 sentAt: sentAt,
+                replyTo: replyTo,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -7681,7 +7926,11 @@ class $$OutgoingTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({connectionId = false, outgoingRecipientsRefs = false}) {
+              ({
+                connectionId = false,
+                replyTo = false,
+                outgoingRecipientsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
@@ -7711,6 +7960,17 @@ class $$OutgoingTableTableManager
                                 ._connectionIdTable(db),
                             referencedColumn: $$OutgoingTableReferences
                                 ._connectionIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (replyTo) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.replyTo,
+                            referencedTable: $$OutgoingTableReferences
+                                ._replyToTable(db),
+                            referencedColumn: $$OutgoingTableReferences
+                                ._replyToTable(db)
                                 .id,
                           ) as T;
                         }
@@ -7759,7 +8019,11 @@ typedef $$OutgoingTableProcessedTableManager =
       $$OutgoingTableUpdateCompanionBuilder,
       (OutgoingData, $$OutgoingTableReferences),
       OutgoingData,
-      PrefetchHooks Function({bool connectionId, bool outgoingRecipientsRefs})
+      PrefetchHooks Function({
+        bool connectionId,
+        bool replyTo,
+        bool outgoingRecipientsRefs,
+      })
     >;
 typedef $$OutgoingRecipientsTableCreateCompanionBuilder =
     OutgoingRecipientsCompanion Function({

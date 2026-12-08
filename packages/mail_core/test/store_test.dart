@@ -164,6 +164,66 @@ void main() {
       expect((await db.select(db.outgoing).getSingle()).connectionId, keep);
       expect(await db.select(db.connectionAddresses).get(), hasLength(2));
     });
+
+    test('a reply to a message on both stays linked to the one kept', () async {
+      final keep = await add('GB7BDH Local');
+      final drop = await add('GB7BDH Tailscale');
+      final kept = await db.into(db.messages).insert(message(keep, 2));
+      final dropped = await db.into(db.messages).insert(message(drop, 2));
+      await db.into(db.outgoing).insert(OutgoingCompanion.insert(
+          connectionId: drop, type: 'personal', subject: 'Re: CIP access', body: 'b', createdAt: DateTime.utc(2026),
+          replyTo: Value(dropped)));
+
+      await mergeConnections(db, keepId: keep, dropId: drop);
+
+      expect((await db.select(db.outgoing).getSingle()).replyTo, kept);
+    });
+  });
+
+  test('a reply forgets the message it answered once that is deleted, and stays in Sent', () async {
+    final c = await addConnection();
+    final original = await db.into(db.messages).insert(message(c, 7));
+    await db.into(db.outgoing).insert(OutgoingCompanion.insert(
+        connectionId: c, type: 'personal', subject: 'Re: CIP access', body: 'b', createdAt: DateTime.utc(2026),
+        replyTo: Value(original)));
+    await (db.delete(db.messages)..where((m) => m.id.equals(original))).go();
+    final o = await db.select(db.outgoing).getSingle();
+    expect([o.subject, o.replyTo], ['Re: CIP access', null]);
+  });
+
+  test('a version 10 database gains the link from a reply to its original, and keeps its outbox', () async {
+    final after = MailStore(NativeDatabase.memory(setup: (raw) {
+      raw.execute('CREATE TABLE connections (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, '
+          "bbs_type TEXT NOT NULL, port_kind TEXT NOT NULL, login_name TEXT NOT NULL, personal_download TEXT NOT NULL "
+          "DEFAULT 'onOpen', last_sync_at INTEGER, last_sync_result TEXT, starts_bbs INTEGER NULL, last_via TEXT NULL, "
+          'bbs_call TEXT NULL)');
+      raw.execute('CREATE TABLE messages (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, connection_id INTEGER NOT NULL '
+          'REFERENCES connections (id) ON DELETE CASCADE, bbs_number INTEGER NOT NULL, type TEXT NOT NULL, '
+          'from_call TEXT NOT NULL, to_call TEXT NOT NULL, at TEXT NULL, subject TEXT NOT NULL, date INTEGER NOT NULL, '
+          'size INTEGER NULL, bid TEXT NULL, body TEXT NULL, routing TEXT NULL, read INTEGER NOT NULL DEFAULT 0, '
+          'starred INTEGER NOT NULL DEFAULT 0, pending_kill INTEGER NOT NULL DEFAULT 0, last_listed_at INTEGER NOT NULL, '
+          'UNIQUE (connection_id, bbs_number))');
+      raw.execute('CREATE TABLE outgoing (id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT, connection_id INTEGER NOT NULL '
+          'REFERENCES connections (id) ON DELETE CASCADE, type TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, '
+          'bid TEXT NULL, created_at INTEGER NOT NULL, sent_at INTEGER NULL)');
+      raw.execute("INSERT INTO connections (name, bbs_type, port_kind, login_name) VALUES ('GB7RDG', 'bpq', 'fbb', 'tf')");
+      raw.execute("INSERT INTO messages (connection_id, bbs_number, type, from_call, to_call, subject, date, "
+          "last_listed_at) VALUES (1, 4677, 'personal', 'M9TWM', 'M0LTE', 'Antenna', 0, 0)");
+      raw.execute("INSERT INTO outgoing (connection_id, type, subject, body, created_at) "
+          "VALUES (1, 'personal', 'Hello', 'Hi Tim.', 0)");
+      raw.execute('PRAGMA user_version = 10');
+    }));
+    addTearDown(after.close);
+    final old = await after.select(after.outgoing).getSingle();
+    expect([old.subject, old.body, old.replyTo], ['Hello', 'Hi Tim.', null]);
+    final original = await after.select(after.messages).getSingle();
+    await after.into(after.outgoing).insert(OutgoingCompanion.insert(
+        connectionId: 1, type: 'personal', subject: 'Re: Antenna', body: 'b', createdAt: DateTime.utc(2026),
+        replyTo: Value(original.id)));
+    final reply = await (after.select(after.outgoing)..where((o) => o.replyTo.isNotNull())).getSingle();
+    expect(reply.subject, 'Re: Antenna');
+    await (after.delete(after.messages)..where((m) => m.id.equals(original.id))).go();
+    expect((await (after.select(after.outgoing)..where((o) => o.id.equals(reply.id))).getSingle()).replyTo, isNull);
   });
 
   test('a version 6 database gains the BBS callsign, unknown until the next login', () async {
