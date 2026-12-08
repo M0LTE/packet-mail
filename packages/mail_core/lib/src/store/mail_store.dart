@@ -11,7 +11,7 @@ class MailStore extends _$MailStore {
   MailStore(super.executor);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -36,18 +36,30 @@ class MailStore extends _$MailStore {
           // Again at 9, when the older code pages joined in.
           if (from < 9) await _decodeStoredText();
           if (from >= 9 && from < 10) await _dropStrayControls();
+          // Only where missing, as some tests start from part of a database or a newer one.
+          if (from < 11 && await _lacksColumn('outgoing', 'reply_to')) await m.addColumn(outgoing, outgoing.replyTo);
         },
         beforeOpen: (details) async => customStatement('PRAGMA foreign_keys = ON'),
       );
+
+  Future<bool> _hasTable(String name) async =>
+      (await customSelect("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", variables: [Variable(name)])
+              .get())
+          .isNotEmpty;
+
+  /// Whether [table] is there without [column].
+  Future<bool> _lacksColumn(String table, String column) async {
+    if (!await _hasTable(table)) return false;
+    final columns = await customSelect('PRAGMA table_info($table)').get();
+    return !columns.any((c) => c.read<String>('name') == column);
+  }
 
   /// Mail read before the app understood UTF-8 and the older code pages
   /// is stored as Latin-1.
   /// Plain SQL, since an old database may lack later columns or tables.
   Future<void> _decodeStoredText() async {
     for (final table in ['messages', 'sent_listings']) {
-      final present = await customSelect("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
-          variables: [Variable(table)]).get();
-      if (present.isEmpty) continue;
+      if (!await _hasTable(table)) continue;
       for (final row in await customSelect('SELECT id, subject, body FROM $table').get()) {
         final subject = row.read<String>('subject');
         final body = row.readNullable<String>('body');

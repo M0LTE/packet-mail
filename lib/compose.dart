@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:mail_core/mail_core.dart';
 
 import 'message_format.dart';
@@ -11,6 +12,7 @@ class ComposeDraft {
     this.connectionId,
     this.startAtTop = false,
     this.quote,
+    this.replyTo,
   });
 
   /// On a reply, the mail being answered. The compose screen adds it to
@@ -26,6 +28,9 @@ class ComposeDraft {
 
   /// Puts the cursor at the start of the body rather than the end.
   final bool startAtTop;
+
+  /// On a reply, the id of the message answered, kept with what is sent.
+  final int? replyTo;
 
   /// To the sender, with their route if the message says where they are.
   /// The original is quoted under a line saying who wrote it.
@@ -43,6 +48,7 @@ class ComposeDraft {
       subject: replySubject(m.subject),
       quote: ReplyQuote(by: call, original: stripAnsi(m.body ?? '')),
       connectionId: m.connectionId,
+      replyTo: m.id,
     );
   }
 
@@ -240,14 +246,15 @@ String _tidy(String s) {
   return lines.join('\n');
 }
 
-/// Puts a personal message in the outbox, one copy per recipient. Returns
-/// the outgoing id.
+/// Puts a personal message in the outbox, one copy per recipient, linked to
+/// the message it answers if it is a reply. Returns the outgoing id.
 Future<int> queuePersonal(
   MailStore store, {
   required int connectionId,
   required List<MailAddress> to,
   required OutgoingText text,
   required DateTime now,
+  int? replyTo,
 }) => store.transaction(() async {
   final id = await store
       .into(store.outgoing)
@@ -258,6 +265,7 @@ Future<int> queuePersonal(
           subject: text.subject,
           body: text.body,
           createdAt: now,
+          replyTo: Value(replyTo),
         ),
       );
   for (final a in to) {

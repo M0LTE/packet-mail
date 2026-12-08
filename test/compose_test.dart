@@ -226,6 +226,57 @@ void main() {
     await app.dispose(tester);
   });
 
+  testWidgets('a reply shows under the message with how it is getting on, and leads back to it', (tester) async {
+    final app = TestApp();
+    final c = await seedStation(app, tester);
+    await addMessage(app, tester, c, number: 30, subject: 'Saturday net', body: 'See you there.', read: true);
+    await addMessage(app, tester, c, number: 31, subject: 'Other news', body: 'Unrelated.', read: true);
+    app.bbs.fromUs = {
+      MessageHeader(
+        number: 5000,
+        type: MessageType.personal,
+        status: 'F',
+        from: 'M0LTE',
+        to: 'G8BPQ',
+        at: 'GB7BPQ',
+        subject: 'Re: Saturday net',
+        date: DateTime.utc(2026, 10, 28),
+      ): 'I will.',
+    };
+    await app.pump(tester);
+    await settleAll(app, tester);
+    await tester.tap(find.text('Saturday net'));
+    await settleAll(app, tester);
+    expect(find.byKey(const ValueKey('replies')), findsNothing);
+
+    await tester.tap(find.text('Reply'));
+    await settleAll(app, tester);
+    await type(tester, 'body', 'I will.');
+    await send(app, tester); // sent as 5000, then listed back by the BBS as forwarded
+    expect(find.text('Your reply'), findsOneWidget);
+    expect(find.text('To G8BPQ'), findsOneWidget);
+    expect(find.text('Forwarded'), findsOneWidget);
+
+    await tester.tap(find.text('Re: Saturday net'));
+    await settleAll(app, tester);
+    expect(find.text('In reply to G8BPQ, 09:12'), findsOneWidget);
+    await tester.tap(find.text('In reply to G8BPQ, 09:12'));
+    await settleAll(app, tester);
+    expect(find.text('Saturday net'), findsOneWidget);
+    expect(find.text('See you there.'), findsOneWidget);
+
+    // Other mail has no replies.
+    for (final back in ['Sent', 'Message', 'Inbox']) {
+      await tester.tap(find.text(back).hitTestable().first);
+      await settleAll(app, tester);
+    }
+    await tester.tap(find.text('Other news'));
+    await settleAll(app, tester);
+    expect(find.text('Unrelated.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('replies')), findsNothing);
+    await app.dispose(tester);
+  });
+
   group('quoting in a reply', () {
     const original = 'one\ntwo\nthree\nfour\nfive\nsix\nseven';
     const first = 'G8BPQ wrote:\n> one\n> two\n> three\n> four\n> five\n> [...]';

@@ -148,6 +148,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
       to: to,
       text: out,
       now: ref.read(clockProvider)(),
+      replyTo: widget.draft.replyTo,
     );
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);

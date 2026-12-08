@@ -81,6 +81,17 @@ final outboxProvider = StreamProvider<List<OutgoingItem>>((ref) => _outgoing(ref
 
 final sentProvider = StreamProvider<List<OutgoingItem>>((ref) => _outgoing(ref.watch(storeProvider), sent: true));
 
+/// What we wrote in reply to a message, waiting or sent, oldest first.
+final repliesProvider = Provider.autoDispose.family<List<OutgoingItem>, int>((ref, messageId) {
+  final all = [...?ref.watch(outboxProvider).value, ...?ref.watch(sentProvider).value];
+  return all.where((i) => i.message.replyTo == messageId).toList()..sort(
+    (a, b) => switch (a.message.createdAt.compareTo(b.message.createdAt)) {
+      0 => a.message.id.compareTo(b.message.id),
+      final c => c,
+    },
+  );
+});
+
 /// Mail from us as the BBS lists it, newest first.
 final sentListingsProvider = StreamProvider<List<SentListing>>((ref) {
   final store = ref.watch(storeProvider);

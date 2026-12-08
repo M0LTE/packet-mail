@@ -76,6 +76,26 @@ class OutgoingScreen extends ConsumerWidget {
                         ].join(' '),
                         style: hdr,
                       ),
+                      if (item.message.replyTo case final id?)
+                        if (ref.watch(messageProvider(id)).value case final original? when !original.pendingKill)
+                          TextButton.icon(
+                            key: const ValueKey('in-reply-to'),
+                            style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => MessageScreen(
+                                  messageId: id,
+                                  from: item.message.sentAt == null ? Mailbox.outbox.label : Mailbox.sent.label,
+                                ),
+                              ),
+                            ),
+                            icon: const Icon(Icons.reply, size: 18),
+                            label: Text(
+                              'In reply to ${bareCall(original.fromCall)}, '
+                              '${listWhen(original.date, ref.watch(clockProvider)())}',
+                              style: text.labelLarge?.calls,
+                            ),
+                          ),
                       const SizedBox(height: 8),
                       for (final r in item.recipients)
                         Padding(

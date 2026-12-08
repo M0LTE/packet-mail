@@ -19,7 +19,9 @@ import '../view_choice.dart';
 import 'blocked_screen.dart';
 import 'compose_screen.dart';
 import 'contact_screen.dart';
+import 'mail_tab.dart';
 import 'mail_widgets.dart';
+import 'outgoing_screen.dart';
 import 'side_scroll.dart';
 import 'layout.dart';
 
@@ -168,7 +170,7 @@ class _MessageScreenState extends ConsumerState<MessageScreen> {
         ),
         AsyncData(value: final m?) => ListView(
           padding: const EdgeInsets.only(bottom: 24),
-          children: [_header(m), const ReadableSwitch(), _body(m)],
+          children: [_header(m), _Replies(m.id), const ReadableSwitch(), _body(m)],
         ),
         _ => const SizedBox.shrink(),
       },
@@ -305,6 +307,52 @@ class _MessageScreenState extends ConsumerState<MessageScreen> {
       );
     }
     return Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 0), child: MessageBody(body));
+  }
+}
+
+/// What we wrote in reply to this message from the app, each with how it
+/// is getting on; tapping one opens it.
+class _Replies extends ConsumerWidget {
+  const _Replies(this.messageId);
+  final int messageId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final replies = ref.watch(repliesProvider(messageId));
+    if (replies.isEmpty) return const SizedBox.shrink();
+    final listings = ref.watch(sentListingsProvider).value ?? const <SentListing>[];
+    final home = ref.watch(identityProvider).value?.homeBbs;
+    return Container(
+      key: const ValueKey('replies'),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Logbook.rule)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+            child: Text(
+              replies.length == 1 ? 'Your reply' : 'Your replies',
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Logbook.inkFaint),
+            ),
+          ),
+          for (final item in replies)
+            OutgoingRow(
+              key: ValueKey('reply-${item.message.id}'),
+              item: item,
+              sent: item.message.sentAt != null,
+              listings: (mergeSent([item], listings).first as PhoneSent).listings,
+              homeBbs: home,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => OutgoingScreen(outgoingId: item.message.id, from: 'Message'),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
