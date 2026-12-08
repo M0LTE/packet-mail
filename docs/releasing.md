@@ -18,7 +18,7 @@ Tag by SHA rather than `master` or `HEAD`, so a stale checkout can't tag the wro
 
 ## Test first
 
-To try a build on testers before it goes public, tag it `test-v1.0.24` instead (steps 1 to 4 otherwise the same). That uploads it to TestFlight and to Google Play's closed testing track, and nothing else: no App Store submission, no Play production, no GitHub release.
+To try a build on testers before it goes public, tag it `test-v1.0.24` instead (steps 1 to 4 otherwise the same). That uploads it to TestFlight and to Google Play's closed testing track, and nothing else: no App Store submission, no Play production, no GitHub release. TestFlight's internal testers get it once Apple has processed it.
 
 When it's good, tag the same commit `v1.0.24`. The stores already have that build, so the release run promotes it rather than building it again: it submits the TestFlight build for App Store review (released automatically once approved) and moves the version code to Play production, with the same "What's new". The GitHub release and its APKs are made as usual.
 
@@ -44,7 +44,7 @@ The tag runs CI again, and once the tests pass:
 
 The version name and build number come from `pubspec.yaml` at the tagged commit.
 
-Before uploading, the "Check the stores for a test release" job asks App Store Connect and Google Play whether they already have this build. If one does, that store's build is promoted instead of uploaded (see "Test first").
+Before uploading, the "Check TestFlight" and "Check Google Play" jobs ask App Store Connect and Google Play whether they already have this build. If one does, that store's build is promoted instead of uploaded (see "Test first").
 
 ## Checking the upload
 
@@ -86,7 +86,7 @@ Always three parts, matching what the stores show: `v1.0.0`, `v1.0.1`, `v1.1.0`.
 
 ## Google Play
 
-A release tag also uploads the signed app bundle to Google Play's **production** track (a test release uses the **closed testing** track, `alpha`, and its testers list in Play Console), which rolls it out to everyone once Google's review passes. It uses the `PLAY_SERVICE_ACCOUNT_JSON` secret, a Google Cloud service account with permission to release Packet Mail to production in Play Console. The "What's new" text comes from `release-notes/<version>.txt` (en-GB, up to 500 characters); write it before tagging.
+A release tag also uploads the signed app bundle to Google Play's **production** track, which rolls it out to everyone once Google's review passes. A test release uses the **closed testing** track (`alpha`) instead, which reaches the testers listed for it in Play Console. It uses the `PLAY_SERVICE_ACCOUNT_JSON` secret, a Google Cloud service account with permission to release Packet Mail to production in Play Console. The "What's new" text comes from `release-notes/<version>.txt` (en-GB, up to 500 characters); write it before tagging.
 
 ## F-Droid
 

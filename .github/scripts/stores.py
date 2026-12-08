@@ -81,7 +81,7 @@ def request(method, url, token=None, body=None, form=None):
 def apple_token():
     now = int(time.time())
     return jwt({"alg": "ES256", "kid": os.environ["ASC_KEY_ID"], "typ": "JWT"},
-               {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 1200, "aud": "appstoreconnect-v1"},
+               {"iss": os.environ["ASC_ISSUER_ID"], "iat": now, "exp": now + 900, "aud": "appstoreconnect-v1"},
                os.environ["ASC_KEY_P8"], ec=True)
 
 
