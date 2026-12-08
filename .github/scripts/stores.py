@@ -2,7 +2,7 @@
 """Asks the stores about a build, and promotes one on Google Play. Used by .github/workflows/ci.yml.
 
   stores.py testflight VERSION BUILD   prints "uploaded" if App Store Connect has that build, ready to submit
-  stores.py play CODE                  prints "uploaded" if Google Play has that version code on any track
+  stores.py play CODE                  prints "uploaded" if Google Play has had that version code uploaded
   stores.py promote CODE NOTES         releases that version code to Google Play production, with NOTES as en-GB "What's new"
 
 Credentials come from the environment: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 for Apple,
@@ -121,13 +121,17 @@ def play(code):
     token = play_token()
     edit = request("POST", f"{PLAY}/edits", token, body={})["id"]
     try:
+        # Every bundle ever uploaded, whether or not a track still offers it.
+        bundles = request("GET", f"{PLAY}/edits/{edit}/bundles", token).get("bundles", [])
         tracks = request("GET", f"{PLAY}/edits/{edit}/tracks", token).get("tracks", [])
     finally:
         request("DELETE", f"{PLAY}/edits/{edit}", token)
-    found = [t["track"] for t in tracks
-             for r in t.get("releases", []) if str(code) in r.get("versionCodes", [])]
-    print(f"Version code {code} on tracks: {', '.join(found) or 'none'}", file=sys.stderr)
-    print("uploaded" if found else "none")
+    on = [t["track"] for t in tracks
+          for r in t.get("releases", []) if str(code) in r.get("versionCodes", [])]
+    uploaded = any(str(b.get("versionCode")) == str(code) for b in bundles)
+    print(f"Version code {code}: {'uploaded' if uploaded else 'not uploaded'}, on tracks: {', '.join(on) or 'none'}",
+          file=sys.stderr)
+    print("uploaded" if uploaded else "none")
 
 
 def promote(code, notes_path):
