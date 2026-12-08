@@ -170,6 +170,10 @@ List<SentEntry> mergeSent(List<OutgoingItem> items, List<SentListing> listings) 
   );
 }
 
+/// What the BBS lists for each copy of [item], by recipient id.
+Map<int, SentListing> listingsFor(OutgoingItem item, List<SentListing> listings) =>
+    mergeSent([item], listings).whereType<PhoneSent>().first.listings;
+
 /// Names from the address book, by callsign.
 final contactNamesProvider = StreamProvider<Map<String, String>>((ref) {
   final store = ref.watch(storeProvider);

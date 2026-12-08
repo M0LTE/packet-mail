@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -242,6 +243,17 @@ void main() {
         subject: 'Re: Saturday net',
         date: DateTime.utc(2026, 10, 28),
       ): 'I will.',
+      // Sent later from a terminal: matches no copy on the phone.
+      MessageHeader(
+        number: 5001,
+        type: MessageType.personal,
+        status: 'N',
+        from: 'M0LTE',
+        to: 'G4APL',
+        at: 'GB7RDG',
+        subject: 'Later',
+        date: DateTime.utc(2026, 10, 28, 11),
+      ): 'Hi.',
     };
     await app.pump(tester);
     await settleAll(app, tester);
@@ -260,20 +272,54 @@ void main() {
     await tester.tap(find.text('Re: Saturday net'));
     await settleAll(app, tester);
     expect(find.text('In reply to G8BPQ, 09:12'), findsOneWidget);
+    // Back to the message it came from, not another copy of it.
     await tester.tap(find.text('In reply to G8BPQ, 09:12'));
     await settleAll(app, tester);
     expect(find.text('Saturday net'), findsOneWidget);
     expect(find.text('See you there.'), findsOneWidget);
+    expect(find.text('Message'), findsNothing);
+
+    // From Sent, the link opens the original.
+    await tester.tap(find.text('Inbox').hitTestable().first);
+    await settleAll(app, tester);
+    await showBox(app, tester, 'sent');
+    await tester.tap(find.text('Re: Saturday net'));
+    await settleAll(app, tester);
+    await tester.tap(find.text('In reply to G8BPQ, 09:12'));
+    await settleAll(app, tester);
+    expect(find.text('See you there.'), findsOneWidget);
 
     // Other mail has no replies.
-    for (final back in ['Sent', 'Message', 'Inbox']) {
-      await tester.tap(find.text(back).hitTestable().first);
+    for (final back in ['Your reply', 'Sent']) {
+      final link = find.widgetWithIcon(AppBar, Icons.chevron_left).hitTestable();
+      expect(find.descendant(of: link, matching: find.text(back)), findsOneWidget);
+      await tester.tap(find.descendant(of: link, matching: find.byIcon(Icons.chevron_left)));
       await settleAll(app, tester);
     }
+    await showBox(app, tester, 'inbox');
     await tester.tap(find.text('Other news'));
     await settleAll(app, tester);
     expect(find.text('Unrelated.'), findsOneWidget);
     expect(find.byKey(const ValueKey('replies')), findsNothing);
+    await app.dispose(tester);
+  });
+
+  testWidgets('a reply still in the outbox shows as waiting', (tester) async {
+    final app = TestApp();
+    final c = await seedStation(app, tester);
+    await addMessage(app, tester, c, number: 30, subject: 'Saturday net', body: 'See you there.', read: true);
+    await app.pump(tester);
+    await settleAll(app, tester);
+    await tester.tap(find.text('Saturday net'));
+    await settleAll(app, tester);
+    app.gate = Completer<void>(); // the BBS doesn't answer yet
+    await tester.tap(find.text('Reply'));
+    await settleAll(app, tester);
+    await send(app, tester);
+    expect(find.text('Your reply'), findsOneWidget);
+    expect(find.text('Waiting to send'), findsOneWidget);
+    app.gate!.complete();
+    await settleAll(app, tester);
     await app.dispose(tester);
   });
 

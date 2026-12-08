@@ -342,11 +342,11 @@ class _Replies extends ConsumerWidget {
               key: ValueKey('reply-${item.message.id}'),
               item: item,
               sent: item.message.sentAt != null,
-              listings: (mergeSent([item], listings).first as PhoneSent).listings,
+              listings: listingsFor(item, listings),
               homeBbs: home,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => OutgoingScreen(outgoingId: item.message.id, from: 'Message'),
+                  builder: (_) => OutgoingScreen(outgoingId: item.message.id, from: 'Message', fromOriginal: true),
                 ),
               ),
             ),
