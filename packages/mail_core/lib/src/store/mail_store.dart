@@ -107,6 +107,24 @@ class MailStore extends _$MailStore {
       });
 
   /// Replaces a connection's addresses with [addresses], in that order.
+  /// Messages as [where] picks them (SQL on the messages table, with
+  /// [variables] for its `?`s), without their text or routing: with
+  /// thousands of bulletins those are most of the store, and a list or a
+  /// listing check needs neither. [Message.body] is '' when the text is here
+  /// and null when only the headers are; [Message.routing] is null.
+  Selectable<Message> messageHeaders(String where, [List<Variable> variables = const []]) {
+    final columns = [
+      for (final c in messages.$columns)
+        switch (c.name) {
+          'body' => "CASE WHEN body IS NULL THEN NULL ELSE '' END AS body",
+          'routing' => 'NULL AS routing',
+          final name => '"$name"',
+        },
+    ].join(', ');
+    return customSelect('SELECT $columns FROM messages WHERE $where', variables: variables, readsFrom: {messages})
+        .map((row) => messages.map(row.data));
+  }
+
   Future<void> setAddresses(int connectionId, List<HostPort> addresses) => transaction(() async {
         await (delete(connectionAddresses)..where((a) => a.connectionId.equals(connectionId))).go();
         for (final (i, a) in addresses.indexed) {

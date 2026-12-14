@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'order_cases.dart';
+import 'order_reference.dart';
 
 void main() {
   // The same day as in the test, then the UK autumn clock change: the 25th
@@ -21,5 +22,8 @@ void main() {
       dayOnly(2, 8, changeDay),
       timed(3, 9, DateTime(2026, 10, 25, 23, 30)),
     ]).join(','),
+    _same(order(mixedMail()), referenceOrder(mixedMail())) ? 'same' : 'differs',
   ].join(';'));
 }
+
+bool _same(List<int> a, List<int> b) => a.length == b.length && [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((x) => x);

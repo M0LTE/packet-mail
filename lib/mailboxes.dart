@@ -5,6 +5,7 @@ import 'package:mail_core/mail_core.dart';
 import 'blocking.dart';
 import 'message_order.dart';
 import 'providers.dart';
+import 'stream_throttle.dart';
 
 enum Mailbox {
   inbox('Inbox'),
@@ -26,24 +27,34 @@ class MailboxChoice extends Notifier<Mailbox> {
   void set(Mailbox box) => state = box;
 }
 
+/// How often a list of messages may refresh while a sync is storing them.
+/// Tests make it zero, to refresh at once.
+final listRefreshProvider = Provider<Duration>((ref) => const Duration(milliseconds: 300));
+
+/// Messages for a list, as [where] picks them (SQL on the messages table),
+/// newest first, without blocked stations. Headers only (see
+/// [MailStore.messageHeaders]): open a message through [messageProvider].
+///
+/// While a sync stores message after message, a list refreshes at most every
+/// [quiet], with the latest.
+Stream<List<Message>> watchListed(MailStore store, String where, Set<String> blocked, {required Duration quiet}) =>
+    throttleLatest(
+      store.messageHeaders(where).watch(),
+      quiet,
+    ).map((list) => newestMessagesFirst(withoutBlocked(list, blocked)));
+
 /// Personal mail (traffic shows as personal), newest first, without
 /// messages deleted here and waiting to be killed, or from blocked stations.
 final inboxProvider = StreamProvider<List<Message>>((ref) async* {
   final store = ref.watch(storeProvider);
   final blocked = await ref.watch(blockedCallsProvider.future);
-  yield* (store.select(store.messages)
-        ..where((m) => m.type.equals('bulletin').not() & m.pendingKill.equals(false)))
-      .watch()
-      .map((list) => newestMessagesFirst(withoutBlocked(list, blocked)));
+  yield* watchListed(store, "type <> 'bulletin' AND NOT pending_kill", blocked, quiet: ref.watch(listRefreshProvider));
 });
 
 final starredProvider = StreamProvider<List<Message>>((ref) async* {
   final store = ref.watch(storeProvider);
   final blocked = await ref.watch(blockedCallsProvider.future);
-  yield* (store.select(store.messages)
-        ..where((m) => m.starred.equals(true) & m.pendingKill.equals(false)))
-      .watch()
-      .map((list) => newestMessagesFirst(withoutBlocked(list, blocked)));
+  yield* watchListed(store, 'starred AND NOT pending_kill', blocked, quiet: ref.watch(listRefreshProvider));
 });
 
 /// One message we wrote, with its recipients.
@@ -95,9 +106,18 @@ final repliesProvider = Provider.autoDispose.family<List<OutgoingItem>, int>((re
 /// Mail from us as the BBS lists it, newest first.
 final sentListingsProvider = StreamProvider<List<SentListing>>((ref) {
   final store = ref.watch(storeProvider);
-  return store.select(store.sentListings).watch().map(
-    (l) => newestFirst(l, date: (t) => t.date, id: (t) => t.id, connection: (t) => t.connectionId, number: (t) => t.bbsNumber),
-  );
+  return store
+      .select(store.sentListings)
+      .watch()
+      .map(
+        (l) => newestFirst(
+          l,
+          date: (t) => t.date,
+          id: (t) => t.id,
+          connection: (t) => t.connectionId,
+          number: (t) => t.bbsNumber,
+        ),
+      );
 });
 
 final sentListingProvider = StreamProvider.autoDispose.family<SentListing?, int>((ref, id) {
@@ -132,15 +152,15 @@ final class BbsSent extends SentEntry {
 /// listing belongs to a copy with the same BBS number, or else the same BID.
 List<SentEntry> mergeSent(List<OutgoingItem> items, List<SentListing> listings) {
   final used = <int>{};
-  SentListing? find(int connectionId, bool Function(SentListing l) match) => listings
-      .where((l) => l.connectionId == connectionId && !used.contains(l.id) && match(l))
-      .firstOrNull;
+  SentListing? find(int connectionId, bool Function(SentListing l) match) =>
+      listings.where((l) => l.connectionId == connectionId && !used.contains(l.id) && match(l)).firstOrNull;
   final entries = <SentEntry>[];
   for (final item in items) {
     final found = <int, SentListing>{};
     for (final r in item.recipients) {
       final c = item.message.connectionId;
-      final l = (r.bbsNumber == null ? null : find(c, (l) => l.bbsNumber == r.bbsNumber)) ??
+      final l =
+          (r.bbsNumber == null ? null : find(c, (l) => l.bbsNumber == r.bbsNumber)) ??
           (r.bbsBid == null ? null : find(c, (l) => l.bid == r.bbsBid));
       if (l == null) continue;
       used.add(l.id);

@@ -24,7 +24,7 @@ class BulletinsTab extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final all = ref.watch(bulletinsProvider).value;
     final subs = ref.watch(subscriptionsProvider).value ?? const [];
-    final groups = groupBulletins(all ?? const []);
+    final groups = ref.watch(bulletinGroupsProvider);
     final connections = ref.watch(connectionsProvider).value ?? const [];
     final none = connections.isNotEmpty && ref.watch(connectionsWithProvider(DriverCapability.bulletins)).isEmpty;
     // Subscribed only applies while a subscription exists; the choice is kept for when one does again.
@@ -131,41 +131,52 @@ class BulletinsTab extends ConsumerWidget {
                 color: Logbook.stampRed,
                 backgroundColor: Logbook.paper,
                 onRefresh: () => ref.read(syncingProvider.notifier).syncAll(),
-                child: ListView(
+                child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 16),
-                  children: [
-                    if (none)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                        child: Text(
-                          connections.length == 1
-                              ? '${connections.single.name} has no bulletins.'
-                              : 'None of your connections has bulletins.',
-                          style: text.titleMedium?.copyWith(color: Logbook.inkSoft),
-                        ),
-                      )
-                    else if (all != null && all.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                        child: Text(
-                          'No bulletins yet. Pull down to check.',
-                          style: text.titleMedium?.copyWith(color: Logbook.inkSoft),
-                        ),
-                      )
-                    else if (onlySubscribed && all != null && all.isNotEmpty && shown!.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-                        child: Text(
-                          'No bulletins in your subscriptions yet.',
-                          style: text.titleMedium?.copyWith(color: Logbook.inkSoft),
-                        ),
-                      ),
+                  slivers: [
+                    SliverList.list(
+                      children: [
+                        if (none)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                            child: Text(
+                              connections.length == 1
+                                  ? '${connections.single.name} has no bulletins.'
+                                  : 'None of your connections has bulletins.',
+                              style: text.titleMedium?.copyWith(color: Logbook.inkSoft),
+                            ),
+                          )
+                        else if (all != null && all.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                            child: Text(
+                              'No bulletins yet. Pull down to check.',
+                              style: text.titleMedium?.copyWith(color: Logbook.inkSoft),
+                            ),
+                          )
+                        else if (onlySubscribed && all != null && all.isNotEmpty && shown!.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                            child: Text(
+                              'No bulletins in your subscriptions yet.',
+                              style: text.titleMedium?.copyWith(color: Logbook.inkSoft),
+                            ),
+                          ),
+                      ],
+                    ),
+                    // Built as they scroll into view: there can be thousands.
                     if (byDate)
-                      for (final m in shown ?? const <Message>[])
-                        BulletinRow(message: m, from: 'Bulletins', showWhere: true, scope: scope)
+                      SliverList.builder(
+                        itemCount: shown?.length ?? 0,
+                        itemBuilder: (_, i) =>
+                            BulletinRow(message: shown![i], from: 'Bulletins', showWhere: true, scope: scope),
+                      )
                     else
-                      for (final g in groups) _CategoryBlock(group: g, subscriptions: subs),
+                      SliverList.builder(
+                        itemCount: groups.length,
+                        itemBuilder: (_, i) => _CategoryBlock(group: groups[i], subscriptions: subs),
+                      ),
+                    const SliverPadding(padding: EdgeInsets.only(bottom: 16)),
                   ],
                 ),
               ),
@@ -398,39 +409,47 @@ class BulletinListScreen extends ConsumerWidget {
                 const SizedBox(width: 4),
               ],
             ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          if (selecting) SafeArea(bottom: false, child: SelectHeader(visible: [for (final m in list) m.id])),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
-            child: Row(
-              children: [
-                Expanded(child: Text(title, style: text.headlineSmall)),
-                TextButton.icon(
-                  key: const ValueKey('subscribe'),
-                  onPressed: () => showSubscribeSheet(context, category: category, area: area),
-                  icon: Icon(isCovered ? Icons.check : Icons.add, size: 18),
-                  label: Text(isCovered ? 'Subscribed' : 'Subscribe'),
+      body: CustomScrollView(
+        slivers: [
+          SliverList.list(
+            children: [
+              if (selecting) SafeArea(bottom: false, child: SelectHeader(visible: [for (final m in list) m.id])),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 12, 0),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(title, style: text.headlineSmall)),
+                    TextButton.icon(
+                      key: const ValueKey('subscribe'),
+                      onPressed: () => showSubscribeSheet(context, category: category, area: area),
+                      icon: Icon(isCovered ? Icons.check : Icons.add, size: 18),
+                      label: Text(isCovered ? 'Subscribed' : 'Subscribe'),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: Text(
+                  isCovered
+                      ? 'These download at each sync.'
+                      : 'Only the headers download. Subscribe to get the text at each sync.',
+                  style: text.bodySmall,
+                ),
+              ),
+              if (list.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
+                  child: Text('None here now.', style: text.titleMedium?.copyWith(color: Logbook.inkSoft)),
+                ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-            child: Text(
-              isCovered
-                  ? 'These download at each sync.'
-                  : 'Only the headers download. Subscribe to get the text at each sync.',
-              style: text.bodySmall,
-            ),
+          // Built as they scroll into view: a category can hold thousands.
+          SliverList.builder(
+            itemCount: list.length,
+            itemBuilder: (_, i) => BulletinRow(message: list[i], from: title, scope: scope),
           ),
-          if (list.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 0),
-              child: Text('None here now.', style: text.titleMedium?.copyWith(color: Logbook.inkSoft)),
-            ),
-          for (final m in list) BulletinRow(message: m, from: title, scope: scope),
+          const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
         ],
       ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mail_core/mail_core.dart';
 
 import 'blocking.dart';
+import 'mailboxes.dart' show listRefreshProvider, watchListed;
 import 'message_order.dart';
 import 'providers.dart';
 
@@ -10,15 +11,17 @@ import 'providers.dart';
 const commonCategories = ['ALL', 'WX', 'NEWS', 'KEPS', 'DX', 'SALE'];
 
 /// Every bulletin here, newest first, without ones deleted here or from
-/// blocked stations.
+/// blocked stations. Headers only: see [watchListed].
 final bulletinsProvider = StreamProvider<List<Message>>((ref) async* {
   final store = ref.watch(storeProvider);
   final blocked = await ref.watch(blockedCallsProvider.future);
-  yield* (store.select(store.messages)
-        ..where((m) => m.type.equals('bulletin') & m.pendingKill.equals(false)))
-      .watch()
-      .map((list) => newestMessagesFirst(withoutBlocked(list, blocked)));
+  yield* watchListed(store, "type = 'bulletin' AND NOT pending_kill", blocked, quiet: ref.watch(listRefreshProvider));
 });
+
+/// [bulletinsProvider] grouped, worked out once each time it changes.
+final bulletinGroupsProvider = Provider<List<CategoryGroup>>(
+  (ref) => groupBulletins(ref.watch(bulletinsProvider).value ?? const [], newestFirst: true),
+);
 
 final subscriptionsProvider = StreamProvider<List<Subscription>>((ref) {
   final store = ref.watch(storeProvider);
@@ -61,11 +64,11 @@ class CategoryGroup {
 }
 
 /// Groups bulletins by category, then area, both in alphabetical order, with
-/// the bulletins in each newest first.
-List<CategoryGroup> groupBulletins(Iterable<Message> bulletins) {
+/// the bulletins in each newest first. Say when they are [newestFirst] already.
+List<CategoryGroup> groupBulletins(Iterable<Message> bulletins, {bool newestFirst = false}) {
   final byCategory = <String, Map<String, List<Message>>>{};
   final inCategory = <String, List<Message>>{};
-  for (final m in newestMessagesFirst(bulletins)) {
+  for (final m in newestFirst ? bulletins : newestMessagesFirst(bulletins)) {
     byCategory.putIfAbsent(categoryOf(m), () => {}).putIfAbsent(areaOf(m), () => []).add(m);
     inCategory.putIfAbsent(categoryOf(m), () => []).add(m);
   }

@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mail_core/mail_core.dart';
 import 'package:packetmail/connections.dart';
+import 'package:packetmail/mailboxes.dart' show listRefreshProvider;
 import 'package:packetmail/main.dart';
 import 'package:packetmail/passwords.dart';
 import 'package:packetmail/providers.dart';
@@ -59,6 +60,7 @@ class TestApp {
         passwordsProvider.overrideWithValue(passwords),
         prefsProvider.overrideWithValue(prefs),
         clockProvider.overrideWithValue(() => now),
+        listRefreshProvider.overrideWithValue(Duration.zero),
         driverFactoryProvider.overrideWithValue((connection) async {
           bbs.connects++;
           await gate?.future;

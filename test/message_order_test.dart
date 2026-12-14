@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:packetmail/message_order.dart';
 
 import 'support/order_cases.dart';
+import 'support/order_reference.dart';
 
 void main() {
   test('newest first by time, the report in #66 included', () {
@@ -44,12 +45,17 @@ void main() {
     expect(newestMessagesFirst(const []), isEmpty);
   });
 
+  test('thousands of messages come out as the plain ordering puts them', () {
+    final mail = mixedMail();
+    expect(order(mail), referenceOrder(mail));
+  });
+
   test('the same order across the clock change and in other time zones', () async {
     // The time zone is fixed when a process starts, so each runs in its own.
     for (final tz in ['Europe/London', 'Pacific/Auckland', 'America/Los_Angeles']) {
       final r = await Process.run('dart', ['run', 'test/support/order_probe.dart'], environment: {'TZ': tz});
       expect(r.exitCode, 0, reason: '${r.stderr}');
-      expect((r.stdout as String).trim().split('\n').last, '5,2,1,3,4;3,2,1', reason: tz);
+      expect((r.stdout as String).trim().split('\n').last, '5,2,1,3,4;3,2,1;same', reason: tz);
     }
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

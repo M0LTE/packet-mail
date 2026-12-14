@@ -822,12 +822,16 @@ class SyncEngine {
   Future<void> _listBulletins(MailDriver driver, Connection connection, _Session s) async {
     final headers = await driver.listBulletins();
     final mine = {
-      for (final m in await (store.select(store.messages)..where((m) => m.connectionId.equals(connection.id))).get())
-        m.bbsNumber,
+      for (final m in await store.messageHeaders('connection_id = ?', [Variable(connection.id)]).get()) m.bbsNumber,
     };
+    // Asked of each new header only when another connection has bulletins.
+    final others = await (store.select(store.messages)
+          ..where((m) => m.type.equals('bulletin') & m.connectionId.equals(connection.id).not())
+          ..limit(1))
+        .get();
     final keep = <MessageHeader>[];
     for (final h in headers) {
-      if (mine.contains(h.number) || !await _listedElsewhere(h, connection.id)) keep.add(h);
+      if (mine.contains(h.number) || others.isEmpty || !await _listedElsewhere(h, connection.id)) keep.add(h);
     }
     s.newBulletinIds.addAll(await _storeHeaders(connection.id, keep, driver));
 
@@ -918,23 +922,30 @@ class SyncEngine {
     final now = _clock();
     final added = <int>[];
     await store.transaction(() async {
+      // Headers only: whether the text is here counts, not the text itself.
       final existing = {
-        for (final m in await (store.select(store.messages)..where((m) => m.connectionId.equals(connectionId))).get())
-          m.bbsNumber: m,
+        for (final m in await store.messageHeaders('connection_id = ?', [Variable(connectionId)]).get()) m.bbsNumber: m,
       };
+      // Rows listed again with nothing else to change, marked in one go: a
+      // BBS can list thousands.
+      final unchanged = <int>[];
       for (final h in headers) {
         final old = existing[h.number];
         if (old != null && _same(old, h, cutSubjects: cut)) {
+          final date = old.body == null && _betterListedDate(old.date, h.date, now);
+          // Personal mail the app hasn't downloaded but the BBS lists as read was
+          // read somewhere else (a terminal, another app), so it is read here too.
+          // Mail the app downloaded itself is left alone: downloading marks it read
+          // on the BBS before the user has seen it.
+          final read = !old.read && old.body == null && h.type != MessageType.bulletin && !h.isUnread;
+          if (!date && !read) {
+            unchanged.add(old.id);
+            continue;
+          }
           await (store.update(store.messages)..where((m) => m.id.equals(old.id))).write(MessagesCompanion(
                 lastListedAt: Value(now),
-                date: old.body == null && _betterListedDate(old.date, h.date, now) ? Value(h.date) : const Value.absent(),
-                // Personal mail the app hasn't downloaded but the BBS lists as read was
-                // read somewhere else (a terminal, another app), so it is read here too.
-                // Mail the app downloaded itself is left alone: downloading marks it read
-                // on the BBS before the user has seen it.
-                read: !old.read && old.body == null && h.type != MessageType.bulletin && !h.isUnread
-                    ? const Value(true)
-                    : const Value.absent(),
+                date: date ? Value(h.date) : const Value.absent(),
+                read: read ? const Value(true) : const Value.absent(),
               ));
           continue;
         }
@@ -954,6 +965,10 @@ class SyncEngine {
               lastListedAt: now,
             ));
         added.add(id);
+      }
+      for (var i = 0; i < unchanged.length; i += 500) {
+        final ids = unchanged.sublist(i, min(i + 500, unchanged.length));
+        await (store.update(store.messages)..where((m) => m.id.isIn(ids))).write(MessagesCompanion(lastListedAt: Value(now)));
       }
     });
     return added;

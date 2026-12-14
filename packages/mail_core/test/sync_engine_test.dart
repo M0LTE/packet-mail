@@ -581,6 +581,20 @@ void main() {
       expect(m.lastListedAt.toUtc(), clock);
     });
 
+    test('thousands listed again are all marked listed, text kept', () async {
+      for (var n = 1; n <= 1201; n++) {
+        bbs.addBulletin(n, subject: 'News $n');
+      }
+      await subscribe(category: 'ALL');
+      await engine.sync(conn);
+      clock = now.add(const Duration(hours: 1));
+      await engine.sync(conn);
+      final all = await messages();
+      expect(all, hasLength(1201));
+      expect(all.where((m) => m.lastListedAt.toUtc() != clock), isEmpty);
+      expect(all.where((m) => m.body == null || m.body!.isEmpty), isEmpty);
+    });
+
     test('a listed time replaces a header\'s day, and a later listed day keeps it', () async {
       bbs.addPersonal(10);
       await engine.sync(conn);

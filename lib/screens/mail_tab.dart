@@ -131,24 +131,25 @@ class _MailTabState extends ConsumerState<MailTab> {
         _Empty(sections ? 'No mail yet. Pull down to check.' : 'Swipe a message to the right to star it.'),
       ]);
     }
-    final children = <Widget>[];
+    // Built as they scroll into view: a mailbox can hold thousands.
+    final rows = <Object>[];
     if (sections) {
       final unread = list.where((m) => !m.read).toList();
       final read = list.where((m) => m.read).toList();
-      if (unread.isNotEmpty) {
-        children
-          ..add(const _SectionLabel('NEW'))
-          ..addAll(unread.map(_row));
-      }
-      if (read.isNotEmpty) {
-        children
-          ..add(const _SectionLabel('EARLIER'))
-          ..addAll(read.map(_row));
-      }
+      if (unread.isNotEmpty) rows.addAll(['NEW', ...unread]);
+      if (read.isNotEmpty) rows.addAll(['EARLIER', ...read]);
     } else {
-      children.addAll(list.map(_row));
+      rows.addAll(list);
     }
-    return _scrollable(children);
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: 16),
+      itemCount: rows.length,
+      itemBuilder: (_, i) => switch (rows[i]) {
+        final Message m => _row(m),
+        final label => _SectionLabel(label as String),
+      },
+    );
   }
 
   Widget _row(Message m) {
