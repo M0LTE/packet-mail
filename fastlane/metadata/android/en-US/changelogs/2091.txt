@@ -1,0 +1,7 @@
+- Much faster with thousands of messages and bulletins.
+- Mail can go to a service at a BBS, such as PING@GB7CIP.
+- An address typed with a Cyrillic or Greek letter now says so.
+- Your replies to a message are listed under it, each linking back.
+- Fixed BBS logins that showed no prompt after a listing was left paused.
+- Paging pauses in long listings are now answered automatically.
+- Telnet logins work with custom login prompts.
