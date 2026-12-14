@@ -49,6 +49,13 @@ void main() {
     expect(MailAddress.parse('G4APL@').address, isNull);
   });
 
+  test('a letter that only looks Latin is named as such', () {
+    // The M in RN1M is Cyrillic.
+    expect(MailAddress.parse('Q0AAA@RN1\u041c.SPB.RUS.EU').problems.single.message,
+        'RN1\u041c has a letter outside A to Z. Type it with a Latin keyboard.');
+    expect(MailAddress.parse('Q0AAA@RN1M.SPB.RUS.EU').problems, isEmpty);
+  });
+
   test('a region first is refused', () {
     expect(MailAddress.parse('G4APL@#32.GBR').problems.where((p) => p.blocking), isNotEmpty);
   });
@@ -66,7 +73,7 @@ void main() {
     expect(ping.address!.sendable, isTrue);
     expect(bulletinLookalike('PING@GB7CIP.#32.GBR.EURO'), isNull);
     // Alone it has no BBS to go to; too long or odd characters are no name.
-    for (final a in ['PING', 'NOTACALL@GB7RDG', 'P-NG@GB7RDG', 'X@GB7RDG']) {
+    for (final a in ['PING', 'NOTACALL@GB7RDG', 'P-NG@GB7RDG', 'X@GB7RDG', 'ALL@GB7RDG', 'WX@GB7RDG.#42.GBR.EURO']) {
       expect(MailAddress.parse(a).problems.where((p) => p.blocking), isNotEmpty, reason: a);
     }
     expect(MailAddress('PING').sendable, isFalse);

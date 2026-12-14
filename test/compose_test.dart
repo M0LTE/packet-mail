@@ -76,6 +76,8 @@ void main() {
     expect(find.text('HELLO does not look like a callsign.'), findsOneWidget);
     await type(tester, 'to', 'PING@GB7CIP.#32.GBR.EURO');
     expect(find.text('PING: Not a callsign; it arrives only if GB7CIP knows it.'), findsOneWidget);
+    expect(recipientsError('PING@GB7CIP.#32.GBR.EURO'), isNull);
+    expect(recipientsError('ALL@GB7RDG'), 'ALL@GB7RDG is a bulletin address. Personal mail goes to a callsign.');
     await type(tester, 'to', 'G8BPQ@GB7BPQ.#23.GBR');
     expect(find.textContaining('G8BPQ: The route does not end in a continent'), findsOneWidget);
 

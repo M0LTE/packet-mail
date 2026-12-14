@@ -43,7 +43,8 @@ final _category = RegExp(r'^[A-Z0-9]{1,6}$');
 /// A name at a BBS that is no callsign, such as PING: a service there.
 final _name = RegExp(r'^[A-Z][A-Z0-9]{1,5}$');
 
-bool _isName(String s) => _name.hasMatch(s) && s != sysopCall && !isCallsign(s);
+/// A bulletin category such as ALL or WX is never one: that was meant as a bulletin.
+bool _isName(String s) => _name.hasMatch(s) && s != sysopCall && !isCallsign(s) && !knownCategories.contains(s);
 
 /// True if [s] looks like an amateur callsign (no SSID).
 bool isCallsign(String s) => _callsign.hasMatch(s.toUpperCase());
@@ -206,6 +207,11 @@ HierarchicalAddress? _parseRoute(String s, List<AddressProblem> problems) {
   for (final p in parts) {
     if (p.isEmpty) {
       problems.add(const AddressProblem('The address has an empty part (two dots together, or a dot at the end).'));
+      return null;
+    }
+    if (p.runes.any((r) => r > 0x7f)) {
+      // Cyrillic or Greek letters can look just like Latin ones.
+      problems.add(AddressProblem('$p has a letter outside A to Z. Type it with a Latin keyboard.'));
       return null;
     }
     if (!_element.hasMatch(p)) {
