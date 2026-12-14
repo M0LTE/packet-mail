@@ -74,6 +74,8 @@ void main() {
 
     await type(tester, 'to', 'HELLO');
     expect(find.text('HELLO does not look like a callsign.'), findsOneWidget);
+    await type(tester, 'to', 'PING@GB7CIP.#32.GBR.EURO');
+    expect(find.text('PING: Not a callsign; it arrives only if GB7CIP knows it.'), findsOneWidget);
     await type(tester, 'to', 'G8BPQ@GB7BPQ.#23.GBR');
     expect(find.textContaining('G8BPQ: The route does not end in a continent'), findsOneWidget);
 

@@ -58,6 +58,20 @@ void main() {
     expect(MailAddress.parse('').problems, isNotEmpty);
   });
 
+  test('a name at a BBS, such as a ping service, is a warning, not an error', () {
+    final ping = MailAddress.parse('PING@GB7CIP.#32.GBR.EURO');
+    expect(ping.address.toString(), 'PING@GB7CIP.#32.GBR.EURO');
+    expect(ping.problems.where((p) => p.blocking), isEmpty);
+    expect(ping.problems.single.message, 'Not a callsign; it arrives only if GB7CIP knows it.');
+    expect(ping.address!.sendable, isTrue);
+    expect(bulletinLookalike('PING@GB7CIP.#32.GBR.EURO'), isNull);
+    // Alone it has no BBS to go to; too long or odd characters are no name.
+    for (final a in ['PING', 'NOTACALL@GB7RDG', 'P-NG@GB7RDG', 'X@GB7RDG']) {
+      expect(MailAddress.parse(a).problems.where((p) => p.blocking), isNotEmpty, reason: a);
+    }
+    expect(MailAddress('PING').sendable, isFalse);
+  });
+
   group('bulletins', () {
     test('category at area', () {
       final r = BulletinAddress.parse('wx@gbr');

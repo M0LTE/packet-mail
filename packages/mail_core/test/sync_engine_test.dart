@@ -1073,6 +1073,13 @@ void main() {
       expect(await sentAt(), now);
     });
 
+    test('a name at a BBS goes as typed', () async {
+      await queue(['PING@GB7CIP.#32.GBR.EURO']);
+      await engine.sync(conn);
+      expect((await recipients()).single.state, 'sent');
+      expect(bbs.sent.single, startsWith('P PING@GB7CIP.#32.GBR.EURO'));
+    });
+
     test('an address that cannot be sent fails without asking the BBS', () async {
       await queue(['NOTACALL@GB7RDG']);
       await engine.sync(conn);

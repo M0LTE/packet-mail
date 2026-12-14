@@ -40,6 +40,11 @@ final _callsign = RegExp(r'^(?=.*\d)(?=.*[A-Z])[A-Z0-9]{3,6}$');
 final _element = RegExp(r'^#?[A-Z0-9]{1,6}$');
 final _category = RegExp(r'^[A-Z0-9]{1,6}$');
 
+/// A name at a BBS that is no callsign, such as PING: a service there.
+final _name = RegExp(r'^[A-Z][A-Z0-9]{1,5}$');
+
+bool _isName(String s) => _name.hasMatch(s) && s != sysopCall && !isCallsign(s);
+
 /// True if [s] looks like an amateur callsign (no SSID).
 bool isCallsign(String s) => _callsign.hasMatch(s.toUpperCase());
 
@@ -97,6 +102,11 @@ class MailAddress {
   /// no home BBS to look up.
   bool get isSysop => call == sysopCall && at == null;
 
+  /// True if a BBS can be given this as an addressee: a callsign, a bare
+  /// `SYSOP`, or a name of 2 to 6 letters and digits at a BBS (a service
+  /// there, such as PING@GB7CIP).
+  bool get sendable => isSysop || isCallsign(call) || (at != null && _isName(call));
+
   @override
   String toString() => at == null ? call : '$call@$at';
 
@@ -114,13 +124,19 @@ class MailAddress {
     final at = s.indexOf('@');
     final call = at < 0 ? s : s.substring(0, at);
     if (at < 0 && call == sysopCall) return (address: MailAddress(call), problems: problems);
-    if (!isCallsign(call)) {
+    // A name at a BBS, such as PING@GB7CIP, may be a service there.
+    final named = at >= 0 && _isName(call);
+    if (!isCallsign(call) && !named) {
       problems.add(AddressProblem('$call does not look like a callsign.'));
     }
     if (at < 0) return (address: MailAddress(call), problems: problems);
 
     final route = _parseRoute(s.substring(at + 1), problems);
     if (route == null) return (address: null, problems: problems);
+    if (named) {
+      problems.add(AddressProblem('Not a callsign; it arrives only if ${route.first} knows it.',
+          blocking: false));
+    }
     if (!isCallsign(route.first)) {
       problems.add(AddressProblem('${route.first} does not look like a BBS callsign.'));
     }
