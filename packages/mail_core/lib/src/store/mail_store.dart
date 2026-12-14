@@ -106,7 +106,6 @@ class MailStore extends _$MailStore {
         return byConnection;
       });
 
-  /// Replaces a connection's addresses with [addresses], in that order.
   /// Messages as [where] picks them (SQL on the messages table, with
   /// [variables] for its `?`s), without their text or routing: with
   /// thousands of bulletins those are most of the store, and a list or a
@@ -125,6 +124,7 @@ class MailStore extends _$MailStore {
         .map((row) => messages.map(row.data));
   }
 
+  /// Replaces a connection's addresses with [addresses], in that order.
   Future<void> setAddresses(int connectionId, List<HostPort> addresses) => transaction(() async {
         await (delete(connectionAddresses)..where((a) => a.connectionId.equals(connectionId))).go();
         for (final (i, a) in addresses.indexed) {
