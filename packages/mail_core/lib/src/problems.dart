@@ -5,8 +5,11 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:ax25/ax25.dart';
+
 import 'driver.dart';
 import 'transport/addresses.dart';
+import 'transport/ax25_transport.dart';
 import 'transport/line_session.dart';
 
 /// Says why connecting to and logging in at [host] on [port] failed, in one
@@ -24,7 +27,19 @@ String describeConnectionProblem(Object e, {required String host, required int p
       BbsError() => 'The BBS said something unexpected: ${e.message}',
       SessionTimeout() => 'The BBS stopped answering. Check the port kind matches the port.',
       SessionClosed() => 'The BBS hung up. Check the login name, password and port kind.',
+      Ax25ConnectRefused() => describeRadioProblem(RadioProblem.refused),
+      Ax25ConnectTimedOut() => describeRadioProblem(RadioProblem.noAnswer),
+      Ax25ConnectClosed() => describeRadioProblem(RadioProblem.linkLost),
+      RadioLinkException(:final problem) => describeRadioProblem(problem),
       _ => 'Something went wrong reaching $host: $e',
+    };
+
+/// One plain line for a radio connection problem.
+String describeRadioProblem(RadioProblem problem) => switch (problem) {
+      RadioProblem.refused => 'The BBS refused the connection. Check the callsign and try again.',
+      RadioProblem.noAnswer => 'No answer. Check the callsign, digipeater path and that the radio is on.',
+      RadioProblem.linkLost => 'The radio link was lost. Check the radio and try again.',
+      RadioProblem.bluetoothOff => 'Bluetooth is off. Turn Bluetooth on and try again.',
     };
 
 String _noReply(String host) => 'No reply from $host. Check the address and network.';

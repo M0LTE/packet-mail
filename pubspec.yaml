@@ -17,6 +17,11 @@ dependencies:
   flutter:
     sdk: flutter
 
+  ax25_ble:
+    git:
+      url: https://github.com/packet-net/ax25-dart.git
+      ref: 51d315c48b9d32afec56a530f7fc9c2ada37b77d
+      path: packages/ax25_ble
   cupertino_icons: ^1.0.8
   mail_core: any
   flutter_riverpod: ^3.4.3

@@ -42,6 +42,26 @@ class Connections extends Table {
   /// The BBS's own callsign, as it said at the last login; null until then,
   /// and again after the addresses, login or BBS type change.
   TextColumn get bbsCall => text().nullable()();
+
+  /// 'tcp' (as before), or a radio link: 'tdbl1', 'bleKiss' or 'kissTcp'.
+  TextColumn get linkKind => text().withDefault(const Constant('tcp'))();
+
+  /// For the BLE radio links: the device id to connect to, if chosen.
+  TextColumn get bleDeviceId => text().nullable()();
+
+  /// For the kissTcp radio link: the KISS TCP host and port.
+  TextColumn get kissHost => text().nullable()();
+  IntColumn get kissPort => integer().nullable()();
+
+  /// Radio only: the BBS callsign and SSID to connect to, e.g. GB7RDG-1.
+  TextColumn get bbsCallsign => text().nullable()();
+
+  /// Radio only: up to 8 digipeaters, space separated, in path order.
+  TextColumn get digipeaters => text().nullable()();
+
+  /// Radio only: an optional one-word command sent after connecting, for a
+  /// BBS behind a node prompt (for example BBS).
+  TextColumn get connectCommand => text().nullable()();
 }
 
 /// Where a connection's BBS can be reached, tried in [position] order
