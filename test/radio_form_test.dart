@@ -118,7 +118,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('ble-device-td-1')));
     await pumpFrames(tester);
     final deviceField = tester.widget<TextFormField>(find.byKey(const ValueKey('ble-device')));
-    expect(deviceField.controller!.text, 'td-1');
+    expect(deviceField.controller!.text, 'TIDRADIO KIT (td-1)');
 
     await tapText(tester, 'Test connection');
     await app.settle(tester);
@@ -156,7 +156,8 @@ void main() {
     await openDevicePicker(tester);
     await tester.tap(find.byKey(const ValueKey('ble-device-td-1')));
     await pumpFrames(tester);
-    expect(tester.widget<TextFormField>(find.byKey(const ValueKey('ble-device'))).controller!.text, 'td-1');
+    expect(tester.widget<TextFormField>(find.byKey(const ValueKey('ble-device'))).controller!.text,
+        'TIDRADIO KIT (td-1)');
 
     // KISS over BLE keeps the device field but filters by service and starts empty.
     await chooseLink(tester, 'KISS over BLE');
@@ -167,7 +168,7 @@ void main() {
     expect(find.text('TIDRADIO KIT'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('ble-device-kiss-1')));
     await pumpFrames(tester);
-    expect(tester.widget<TextFormField>(find.byKey(const ValueKey('ble-device'))).controller!.text, 'kiss-1');
+    expect(tester.widget<TextFormField>(find.byKey(const ValueKey('ble-device'))).controller!.text, 'TNC4 (kiss-1)');
 
     // KISS over TCP swaps the device field for host and port with default 8001.
     await chooseLink(tester, 'KISS over TCP');
@@ -217,6 +218,52 @@ void main() {
     expect(find.text('Login name'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Personal mail'), findsOneWidget);
+    await app.dispose(tester);
+  });
+
+  testWidgets('editing a stored TD-BL-1 connection keeps lastVia and bbsCall when saved unchanged', (tester) async {
+    final app = TestApp()..gate = Completer();
+    late int id;
+    await tester.runAsync(() async {
+      await app.store
+          .into(app.store.identities)
+          .insert(IdentitiesCompanion.insert(callsign: 'M0LTE', name: 'Tom', homeBbs: 'GB7RDG.#42.GBR.EURO'));
+      id = await app.store.into(app.store.connections).insert(
+            ConnectionsCompanion.insert(
+              name: 'Radio BBS',
+              bbsType: 'bpq',
+              portKind: 'fbb',
+              loginName: 'M0LTE',
+              linkKind: const Value('tdbl1'),
+              bleDeviceId: const Value('td-1'),
+              bbsCallsign: const Value('GB7RDG-1'),
+              digipeaters: const Value('DIGI1 DIGI2-2'),
+              connectCommand: const Value('BBS'),
+              lastSyncAt: Value(DateTime(2026, 10, 28, 9, 12)),
+              lastVia: const Value('TD-BL-1'),
+              bbsCall: const Value('GB7RDG'),
+            ),
+          );
+    });
+    await app.pump(tester, overrides: [bleBackendProvider.overrideWithValue(TestBleCentral())]);
+    await tapText(tester, 'Settings');
+    await tapText(tester, 'Connections');
+    await app.settle(tester);
+    await tapText(tester, 'Radio BBS');
+    await app.settle(tester);
+    expect(find.text('TD-BL-1'), findsOneWidget);
+    expect(tester.widget<TextFormField>(find.byKey(const ValueKey('ble-device'))).controller!.text, 'td-1');
+    expect(tester.widget<TextFormField>(find.byKey(const ValueKey('bbs-callsign'))).controller!.text, 'GB7RDG-1');
+    expect(tester.widget<TextFormField>(find.byKey(const ValueKey('digipeater-path'))).controller!.text,
+        'DIGI1 DIGI2-2');
+    expect(tester.widget<TextFormField>(find.byKey(const ValueKey('connect-command'))).controller!.text, 'BBS');
+
+    await tapText(tester, 'Save');
+    await app.settle(tester);
+    await tester.pumpAndSettle();
+    final c = (await tester.runAsync(
+        () => (app.store.select(app.store.connections)..where((c) => c.id.equals(id))).getSingle()))!;
+    expect([c.lastVia, c.bbsCall, c.bleDeviceId, c.bbsCallsign], ['TD-BL-1', 'GB7RDG', 'td-1', 'GB7RDG-1']);
     await app.dispose(tester);
   });
 

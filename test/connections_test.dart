@@ -305,6 +305,28 @@ void main() {
     await app.dispose(tester);
   });
 
+  testWidgets('a radio connection and a network connection to the same BBS are not offered for merge', (tester) async {
+    final app = await seeded(tester, also: (app, id) async {
+      final store = app.store;
+      await (store.update(store.connections)..where((c) => c.id.equals(id)))
+          .write(const ConnectionsCompanion(bbsCall: Value('GB7RDG')));
+      await store.into(store.connections).insert(ConnectionsCompanion.insert(
+            name: 'Home BBS Radio',
+            bbsType: 'bpq',
+            portKind: 'fbb',
+            loginName: 'M0LTE',
+            linkKind: const Value('tdbl1'),
+            bleDeviceId: const Value('td-1'),
+            bbsCallsign: const Value('GB7RDG-1'),
+            bbsCall: const Value('GB7RDG'),
+          ));
+    });
+    expect(find.text('Home BBS'), findsOneWidget);
+    expect(find.text('Home BBS Radio'), findsOneWidget);
+    expect(find.byKey(const ValueKey('merge-offer')), findsNothing);
+    await app.dispose(tester);
+  });
+
   testWidgets('two connections for one account are offered as one, and merging keeps each message once',
       (tester) async {
     final (app, older, newer) = await twins(tester);

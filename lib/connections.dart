@@ -42,16 +42,10 @@ enum PortKind {
 /// When personal mail downloads, by stored id. On BPQ, downloading a
 /// message is what marks it read on the BBS.
 enum PersonalDownload {
-  onOpen(
-    'onOpen',
-    'Download when opened (recommended)',
-    'The BBS only marks a message read when you open it. Opening new mail needs a connection.',
-  ),
-  atSync(
-    'atSync',
-    'Download everything when syncing',
-    'Read offline, but the BBS marks all new mail read as soon as the app has it.',
-  );
+  onOpen('onOpen', 'Download when opened (recommended)',
+      'The BBS only marks a message read when you open it. Opening new mail needs a connection.'),
+  atSync('atSync', 'Download everything when syncing',
+      'Read offline, but the BBS marks all new mail read as soon as the app has it.');
 
   const PersonalDownload(this.id, this.label, this.explanation);
   final String id;
@@ -108,19 +102,19 @@ class ConnectionDraft {
   bool get isRadio => linkKind.isRadio;
 
   ConnectionsCompanion toCompanion() => ConnectionsCompanion(
-    name: Value(name),
-    bbsType: Value(bbsType),
-    portKind: Value(portKind.id),
-    loginName: Value(loginName),
-    personalDownload: Value(personalDownload.id),
-    linkKind: Value(linkKind.id),
-    bleDeviceId: Value(bleDeviceId),
-    kissHost: Value(kissHost),
-    kissPort: Value(kissPort),
-    bbsCallsign: Value(bbsCallsign),
-    digipeaters: Value(digipeaters),
-    connectCommand: Value(connectCommand),
-  );
+        name: Value(name),
+        bbsType: Value(bbsType),
+        portKind: Value(portKind.id),
+        loginName: Value(loginName),
+        personalDownload: Value(personalDownload.id),
+        linkKind: Value(linkKind.id),
+        bleDeviceId: Value(bleDeviceId),
+        kissHost: Value(kissHost),
+        kissPort: Value(kissPort),
+        bbsCallsign: Value(bbsCallsign),
+        digipeaters: Value(digipeaters),
+        connectCommand: Value(connectCommand),
+      );
 }
 
 /// Saves a new connection (no [id]) or updates one, with its password.
@@ -141,8 +135,7 @@ Future<int> saveConnection(
     final old = await (store.select(store.connections)..where((c) => c.id.equals(id))).getSingle();
     final oldAddresses = [for (final a in await store.addressesOf(id)) a.hostPort];
     // Another account or BBS may or may not start the BBS by itself.
-    final same =
-        _sameList(oldAddresses, draft.addresses) &&
+    final same = _sameList(oldAddresses, draft.addresses) &&
         old.loginName == draft.loginName &&
         old.bbsType == draft.bbsType &&
         old.linkKind == draft.linkKind.id &&
@@ -152,15 +145,10 @@ Future<int> saveConnection(
         old.bbsCallsign == draft.bbsCallsign &&
         old.digipeaters == draft.digipeaters &&
         old.connectCommand == draft.connectCommand;
-    await (store.update(store.connections)..where((c) => c.id.equals(id))).write(
-      same
-          ? draft.toCompanion()
-          : draft.toCompanion().copyWith(
-              startsBbs: const Value(null),
-              lastVia: const Value(null),
-              bbsCall: const Value(null),
-            ),
-    );
+    await (store.update(store.connections)..where((c) => c.id.equals(id))).write(same
+        ? draft.toCompanion()
+        : draft.toCompanion()
+            .copyWith(startsBbs: const Value(null), lastVia: const Value(null), bbsCall: const Value(null)));
     await store.setAddresses(id, draft.addresses);
     return id;
   });
@@ -212,7 +200,8 @@ class ConnectionContents {
       items.length == 1 ? items.single : '${items.sublist(0, items.length - 1).join(', ')} and ${items.last}';
 }
 
-bool _sameList(List<HostPort> a, List<HostPort> b) => a.length == b.length && a.indexed.every((e) => e.$2 == b[e.$1]);
+bool _sameList(List<HostPort> a, List<HostPort> b) =>
+    a.length == b.length && a.indexed.every((e) => e.$2 == b[e.$1]);
 
 /// Merges [pair] into its older connection, which keeps its settings and
 /// gains the newer one's addresses and mail. The newer one's password goes
@@ -220,10 +209,7 @@ bool _sameList(List<HostPort> a, List<HostPort> b) => a.length == b.length && a.
 /// Waits for any session on either to finish first.
 Future<void> mergeDuplicate(MailStore store, PasswordStore passwords, SyncEngine engine, DuplicatePair pair) async {
   await engine.whileIdle(
-    pair.older.id,
-    pair.newer.id,
-    () => mergeConnections(store, keepId: pair.older.id, dropId: pair.newer.id),
-  );
+      pair.older.id, pair.newer.id, () => mergeConnections(store, keepId: pair.older.id, dropId: pair.newer.id));
   try {
     final newer = await passwords.read(pair.newer.id);
     if (newer != null && (await passwords.read(pair.older.id) ?? '').isEmpty) {
@@ -241,11 +227,7 @@ Future<void> deleteConnection(MailStore store, PasswordStore passwords, int id) 
 }
 
 /// Tries a connection and says what happened in plain words.
-typedef ConnectionTester = Future<String> Function(
-  ConnectionDraft draft, {
-  required String password,
-  required String name,
-});
+typedef ConnectionTester = Future<String> Function(ConnectionDraft draft, {required String password, required String name});
 
 /// How a connection is reached, in a few words: `FBB port`, or `XRouter`.
 String connectionKind(String bbsType, String portKind) {
@@ -256,23 +238,18 @@ String connectionKind(String bbsType, String portKind) {
 /// The driver for [bbsType] over [transport]; [portKind] matters for LinBPQ only.
 /// For LinBPQ, [startsBbs] is what is known about the account starting the
 /// BBS by itself, and [onStartsBbs] hears what login learns.
-MailDriver newDriver(
-  String bbsType,
-  PortKind portKind,
-  Transport transport, {
-  required Duration timeout,
-  bool? startsBbs,
-  void Function(bool? startsBbs)? onStartsBbs,
-}) => switch (BbsType.byId(bbsType)) {
-  BbsType.bpq => BpqDriver(
-    transport,
-    port: portKind == PortKind.telnet ? BpqPort.telnet : BpqPort.fbb,
-    timeout: timeout,
-    startsBbs: startsBbs,
-    onStartsBbs: onStartsBbs,
-  ),
-  BbsType.xrouter => XRouterDriver(transport, timeout: timeout),
-};
+MailDriver newDriver(String bbsType, PortKind portKind, Transport transport,
+        {required Duration timeout, bool? startsBbs, void Function(bool? startsBbs)? onStartsBbs}) =>
+    switch (BbsType.byId(bbsType)) {
+      BbsType.bpq => BpqDriver(
+          transport,
+          port: portKind == PortKind.telnet ? BpqPort.telnet : BpqPort.fbb,
+          timeout: timeout,
+          startsBbs: startsBbs,
+          onStartsBbs: onStartsBbs,
+        ),
+      BbsType.xrouter => XRouterDriver(transport, timeout: timeout),
+    };
 
 /// The driver for [bbsType] over a radio [transport]: login is by callsign
 /// only, with no password.
@@ -284,14 +261,12 @@ MailDriver newRadioDriver(String bbsType, Transport transport, {required Duratio
 
 /// Connects, logs in, lists personal mail and disconnects, keeping the
 /// traffic in [log]. With several addresses, says which one answered.
-Future<String> testConnection(
-  ConnectionDraft draft, {
-  required String password,
-  required String name,
-  TrafficLog? log,
-  TransportOpener open = openTcp,
-  BleBackend? ble,
-}) async {
+Future<String> testConnection(ConnectionDraft draft,
+    {required String password,
+    required String name,
+    TrafficLog? log,
+    TransportOpener open = openTcp,
+    BleBackend? ble}) async {
   MailDriver? driver;
   if (draft.isRadio) {
     final label = radioLinkLabel(draft.linkKind, kissHost: draft.kissHost, kissPort: draft.kissPort);

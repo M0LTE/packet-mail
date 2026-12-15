@@ -22,6 +22,9 @@ enum RadioProblem {
 
   /// Bluetooth is off or unavailable on the phone.
   bluetoothOff,
+
+  /// Bluetooth permission was refused on the phone.
+  bluetoothDenied,
 }
 
 /// One radio connection failure. Plain words are chosen by `problems.dart`.

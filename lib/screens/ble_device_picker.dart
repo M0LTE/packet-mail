@@ -162,6 +162,14 @@ class _BleDevicePickerScreenState extends ConsumerState<BleDevicePickerScreen> {
             children: [
               Text(_message(problem), textAlign: TextAlign.center, style: text.bodyMedium),
               const SizedBox(height: 12),
+              if (problem == _Problem.denied) ...[
+                FilledButton(
+                  key: const ValueKey('ble-open-settings'),
+                  onPressed: () => unawaited(ref.read(appSettingsOpenerProvider)()),
+                  child: const Text('Open settings'),
+                ),
+                const SizedBox(height: 8),
+              ],
               OutlinedButton(
                 key: const ValueKey('ble-scan-again'),
                 onPressed: _startScan,

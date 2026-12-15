@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:ax25_ble/ax25_ble.dart';
 import 'package:mail_core/mail_core.dart';
@@ -98,18 +97,17 @@ Exception? radioSetupProblem(Object error) {
     switch (error.code) {
       case UniversalBleErrorCode.bluetoothNotEnabled:
       case UniversalBleErrorCode.bluetoothNotAvailable:
+        return RadioLinkException(RadioProblem.bluetoothOff, error.message);
       case UniversalBleErrorCode.bluetoothUnauthorized:
       case UniversalBleErrorCode.bluetoothNotAllowed:
       case UniversalBleErrorCode.accessDenied:
       case UniversalBleErrorCode.insufficientAuthorization:
-        return RadioLinkException(RadioProblem.bluetoothOff, error.message);
+        return RadioLinkException(RadioProblem.bluetoothDenied, error.message);
       default:
         return RadioLinkException(RadioProblem.noAnswer, error.message);
     }
   }
   if (error is BleLinkException) return RadioLinkException(RadioProblem.noAnswer, error.message);
-  if (error is SocketException) return RadioLinkException(RadioProblem.noAnswer, '$error');
-  if (error is TimeoutException) return RadioLinkException(RadioProblem.noAnswer, '$error');
   return null;
 }
 

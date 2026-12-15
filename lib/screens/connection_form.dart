@@ -52,7 +52,8 @@ class _ConnectionFormState extends ConsumerState<ConnectionForm> {
   ];
   late final _login = TextEditingController(text: widget.initial?.loginName);
   late final _password = TextEditingController(text: widget.initialPassword);
-  late final _bleDevice = TextEditingController(text: widget.initial?.bleDeviceId ?? '');
+  late String? _bleDeviceId = widget.initial?.bleDeviceId;
+  late final _bleDevice = TextEditingController(text: _bleDeviceId ?? '');
   late final _kissHost = TextEditingController(text: widget.initial?.kissHost ?? '');
   late final _kissPort = TextEditingController(text: '${widget.initial?.kissPort ?? 8001}');
   late final _bbsCall = TextEditingController(text: widget.initial?.bbsCallsign ?? '');
@@ -130,7 +131,7 @@ class _ConnectionFormState extends ConsumerState<ConnectionForm> {
       personalDownload: _download,
       bbsType: _type.id,
       linkKind: radio ? _link : LinkKind.tcp,
-      bleDeviceId: radio && (_link == LinkKind.tdbl1 || _link == LinkKind.bleKiss) ? _bleDevice.text.trim() : null,
+      bleDeviceId: radio && (_link == LinkKind.tdbl1 || _link == LinkKind.bleKiss) ? _bleDeviceId?.trim() : null,
       kissHost: radio && _link == LinkKind.kissTcp ? _kissHost.text.trim() : null,
       kissPort: radio && _link == LinkKind.kissTcp ? int.parse(_kissPort.text.trim()) : null,
       bbsCallsign: radio ? parseRadioCallsign(_bbsCall.text).toString() : null,
@@ -183,6 +184,7 @@ class _ConnectionFormState extends ConsumerState<ConnectionForm> {
     if (link == _link) return;
     setState(() {
       _link = link;
+      _bleDeviceId = null;
       _bleDevice.clear();
       _testResult = null;
     });
@@ -192,7 +194,8 @@ class _ConnectionFormState extends ConsumerState<ConnectionForm> {
     final device = await BleDevicePickerScreen.show(context, _link);
     if (device == null || !mounted) return;
     setState(() {
-      _bleDevice.text = device.deviceId;
+      _bleDeviceId = device.deviceId;
+      _bleDevice.text = _deviceLabel(device.deviceId, device.name);
       _testResult = null;
     });
   }
@@ -294,7 +297,8 @@ class _ConnectionFormState extends ConsumerState<ConnectionForm> {
                   hintText: 'Tap to choose',
                   suffixIcon: Icon(Icons.bluetooth_searching),
                 ),
-                validator: (s) => (s ?? '').trim().isEmpty ? 'Choose a Bluetooth device.' : null,
+                validator: (_) =>
+                    (_bleDeviceId ?? '').trim().isEmpty ? 'Choose a Bluetooth device.' : null,
               ),
             ] else ...[
               const SizedBox(height: 16),
@@ -520,6 +524,13 @@ class _ConnectionFormState extends ConsumerState<ConnectionForm> {
       ),
     );
   }
+}
+
+/// A picked Bluetooth device as shown in the form: its name and its id, since
+/// all TD-BL-1s share one name. The model stores only the id.
+String _deviceLabel(String id, String? name) {
+  final n = name?.trim() ?? '';
+  return n.isEmpty ? id : '$n ($id)';
 }
 
 /// One address's fields. The key keeps them with their address when reordered.

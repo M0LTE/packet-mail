@@ -24,10 +24,14 @@ Future<void> openPicker(
   TestBleCentral ble, {
   LinkKind kind = LinkKind.tdbl1,
   void Function(BleScannedDevice?)? onResult,
+  Future<void> Function()? openSettings,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [bleBackendProvider.overrideWithValue(ble)],
+      overrides: [
+        bleBackendProvider.overrideWithValue(ble),
+        appSettingsOpenerProvider.overrideWithValue(openSettings ?? () async {}),
+      ],
       child: MaterialApp(
         home: Builder(
           builder: (context) => Scaffold(
@@ -61,11 +65,12 @@ void main() {
     expect(find.text('TIDRADIO KIT'), findsOneWidget);
     expect(find.text('Other'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('ble-device-td-1')));
+    // Picking stops the scan itself, before the route's dispose runs.
+    expect(ble.stopScanCalls, 1);
     await pumpFrames(tester);
 
     expect(find.text('open'), findsOneWidget);
     expect(result?.deviceId, 'td-1');
-    expect(ble.stopScanCalls, greaterThan(0));
   });
 
   testWidgets('KISS over BLE lists devices by service and returns the chosen id', (tester) async {
@@ -73,7 +78,10 @@ void main() {
     BleScannedDevice? result;
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [bleBackendProvider.overrideWithValue(ble)],
+        overrides: [
+          bleBackendProvider.overrideWithValue(ble),
+          appSettingsOpenerProvider.overrideWithValue(() async {}),
+        ],
         child: MaterialApp(
           home: Builder(
             builder: (context) => Scaffold(
@@ -124,12 +132,28 @@ void main() {
     expect(ble.startScanCalls, 2);
   });
 
-  testWidgets('permission denied says so plainly', (tester) async {
+  testWidgets('permission denied says so plainly and offers settings and retry', (tester) async {
     final ble = TestBleCentral(devices: [_kit]);
     ble.startScanError = UniversalBleException(code: UniversalBleErrorCode.bluetoothUnauthorized, message: 'Denied');
-    await openPicker(tester, ble);
+    var opened = 0;
+    await openPicker(tester, ble, openSettings: () async => opened++);
     expect(find.text('Packet Mail needs Bluetooth permission. Allow it in Settings and try again.'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
+    await tester.tap(find.text('Open settings'));
+    await tester.pump();
+    expect(opened, 1);
+  });
+
+  testWidgets('leaving the picker mid-scan stops the scan', (tester) async {
+    final ble = TestBleCentral(devices: [_kit]);
+    BleScannedDevice? result;
+    await openPicker(tester, ble, onResult: (r) => result = r);
+    expect(find.text('TIDRADIO KIT'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await pumpFrames(tester, frames: 20);
+    await tester.pump();
+    expect(result, isNull);
+    expect(ble.stopScanCalls, 1);
   });
 
   testWidgets('nothing found says so and Scan again rescans', (tester) async {

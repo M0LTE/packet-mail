@@ -12,16 +12,12 @@ import 'report.dart';
 
 /// Connects to the first of [connection]'s addresses that answers and logs
 /// in, keeping the traffic in [log]. Remembers which address answered.
-Future<MailDriver> connectDriver(
-  MailStore store,
-  PasswordStore passwords,
-  Connection connection, {
-  TrafficLog? log,
-  TransportOpener open = openTcp,
-  BleBackend? ble,
-  ByteLinkOpener? openRadioLink,
-  Clock? radioClock,
-}) async {
+Future<MailDriver> connectDriver(MailStore store, PasswordStore passwords, Connection connection,
+    {TrafficLog? log,
+    TransportOpener open = openTcp,
+    BleBackend? ble,
+    ByteLinkOpener? openRadioLink,
+    Clock? radioClock}) async {
   final password = await passwords.read(connection.id) ?? '';
   final identity = await (store.select(store.identities)..limit(1)).getSingleOrNull();
   if (connection.isRadio) {
@@ -53,13 +49,11 @@ Future<MailDriver> connectDriver(
       await driver.disconnect().catchError((_) {});
       rethrow;
     }
-    await (store.update(store.connections)..where((c) => c.id.equals(connection.id))).write(
-      ConnectionsCompanion(
-        lastVia: Value(label),
-        // Which BBS this is, to tell the same BBS reached two ways from another.
-        bbsCall: driver.bbsCall == null ? const Value.absent() : Value(driver.bbsCall),
-      ),
-    );
+    await (store.update(store.connections)..where((c) => c.id.equals(connection.id))).write(ConnectionsCompanion(
+      lastVia: Value(label),
+      // Which BBS this is, to tell the same BBS reached two ways from another.
+      bbsCall: driver.bbsCall == null ? const Value.absent() : Value(driver.bbsCall),
+    ));
     return driver;
   }
   final addresses = [for (final a in await store.addressesOf(connection.id)) a.hostPort];
@@ -72,19 +66,17 @@ Future<MailDriver> connectDriver(
       log?.record(tcp, '${connection.name}, ${connectionKind(connection.bbsType, connection.portKind)}') ?? tcp,
       timeout: const Duration(seconds: 30),
       startsBbs: connection.startsBbs,
-      onStartsBbs: (value) => (store.update(
-        store.connections,
-      )..where((c) => c.id.equals(connection.id))).write(ConnectionsCompanion(startsBbs: Value(value))).ignore(),
+      onStartsBbs: (value) => (store.update(store.connections)..where((c) => c.id.equals(connection.id)))
+          .write(ConnectionsCompanion(startsBbs: Value(value)))
+          .ignore(),
     ),
     logIn: (driver) => driver.logIn(user: connection.loginName, password: password, name: identity?.name ?? ''),
   );
-  await (store.update(store.connections)..where((c) => c.id.equals(connection.id))).write(
-    ConnectionsCompanion(
-      lastVia: Value(addresses.length > 1 ? viaName(address, addresses) : null),
-      // Which BBS this is, to tell the same BBS reached two ways from another.
-      bbsCall: driver.bbsCall == null ? const Value.absent() : Value(driver.bbsCall),
-    ),
-  );
+  await (store.update(store.connections)..where((c) => c.id.equals(connection.id))).write(ConnectionsCompanion(
+    lastVia: Value(addresses.length > 1 ? viaName(address, addresses) : null),
+    // Which BBS this is, to tell the same BBS reached two ways from another.
+    bbsCall: driver.bbsCall == null ? const Value.absent() : Value(driver.bbsCall),
+  ));
   return driver;
 }
 

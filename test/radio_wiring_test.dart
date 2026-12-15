@@ -15,6 +15,7 @@ import 'package:packetmail/passwords.dart';
 import 'package:packetmail/radio.dart';
 import 'package:packetmail/sync.dart';
 import 'package:packetmail/validation.dart';
+import 'package:universal_ble/universal_ble.dart';
 
 import 'ble_fakes.dart';
 
@@ -338,6 +339,108 @@ void main() {
     expect(stored.bbsCall, 'Q0TST');
     await drive(clock, driver.disconnect());
     await sub.cancel();
+  });
+
+  test('a radio login failure during sync closes the fake link', () async {
+    final clock = FakeClock();
+    final store = MailStore(NativeDatabase.memory());
+    addTearDown(store.close);
+    await store
+        .into(store.identities)
+        .insert(IdentitiesCompanion.insert(callsign: 'Q0USR', name: 'Tom', homeBbs: 'Q0TST.#42.GBR.EURO'));
+    final id = await store
+        .into(store.connections)
+        .insert(
+          ConnectionsCompanion.insert(
+            name: 'Radio BBS',
+            bbsType: 'bpq',
+            portKind: 'fbb',
+            loginName: 'Q0USR',
+            linkKind: const Value('tdbl1'),
+            bleDeviceId: const Value('td-1'),
+            bbsCallsign: const Value('Q0TST-1'),
+            connectCommand: const Value('BBS'),
+          ),
+        );
+    final connection = await (store.select(store.connections)..where((c) => c.id.equals(id))).getSingle();
+    final (clientLink, peerLink) = PipeByteLink.pair();
+    final serverModem = KissModem(
+      link: peerLink,
+      clock: clock,
+      configuration: const KissConfiguration(datagramRoom: 4096),
+    );
+    final server = Ax25Station(
+      serverModem,
+      callsign: parseRadioCallsign('Q0TST-1'),
+      clock: clock,
+      options: radioLinkOptions,
+    );
+    addTearDown(() async {
+      await server.close();
+      await clientLink.close();
+      await peerLink.close();
+    });
+    final serverGot = <int>[];
+    final sub = server.listen().listen((session) {
+      session.data.listen((chunk) {
+        serverGot.addAll(chunk);
+        if (String.fromCharCodes(serverGot) == 'BBS\r') {
+          unawaited(session.write('user:\rde Q0TST>\r'.codeUnits));
+        }
+      });
+    });
+
+    final future = connectDriver(
+      store,
+      MemoryPasswordStore(),
+      connection,
+      ble: TestBleCentral(),
+      openRadioLink: (spec) async => clientLink,
+      radioClock: clock,
+    );
+    await expectLater(
+      drive(clock, future),
+      throwsA(isA<BbsError>().having((e) => e.kind, 'kind', BbsErrorKind.loginFailed)),
+    );
+    expect(clientLink.isClosed, isTrue);
+    await sub.cancel();
+  });
+
+  test('radioSetupProblem maps only Bluetooth and link errors to radio problems', () {
+    final off = radioSetupProblem(
+      UniversalBleException(code: UniversalBleErrorCode.bluetoothNotEnabled, message: 'off'),
+    );
+    expect(off, isA<RadioLinkException>().having((e) => e.problem, 'problem', RadioProblem.bluetoothOff));
+    final denied = radioSetupProblem(
+      UniversalBleException(code: UniversalBleErrorCode.bluetoothUnauthorized, message: 'denied'),
+    );
+    expect(denied, isA<RadioLinkException>().having((e) => e.problem, 'problem', RadioProblem.bluetoothDenied));
+    final missing = radioSetupProblem(const BleLinkException('missing service'));
+    expect(missing, isA<RadioLinkException>().having((e) => e.problem, 'problem', RadioProblem.noAnswer));
+    expect(radioSetupProblem(const SocketException('Connection refused')), isNull);
+    expect(radioSetupProblem(TimeoutException('Timed out')), isNull);
+  });
+
+  test('testConnection reports a refused KISS TCP port with host and port advice', () async {
+    final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = server.port;
+    await server.close();
+    final result = await testConnection(
+      ConnectionDraft(
+        name: 'Radio BBS',
+        addresses: const [],
+        portKind: PortKind.fbb,
+        loginName: 'Q0USR',
+        linkKind: LinkKind.kissTcp,
+        kissHost: '127.0.0.1',
+        kissPort: port,
+        bbsCallsign: 'Q0TST',
+      ),
+      password: '',
+      name: 'Tom',
+      ble: TestBleCentral(),
+    );
+    expect(result, 'Nothing answered on port $port at 127.0.0.1. Check the port and that the BBS is running.');
   });
 
   test('newRadioDriver builds radio drivers that ignore passwords', () async {

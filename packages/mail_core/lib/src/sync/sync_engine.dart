@@ -226,8 +226,11 @@ class SyncEngine {
       }
     } catch (e) {
       final first = connection == null ? null : (await store.addressesOf(connection.id)).firstOrNull;
+      final radio = connection?.isRadio ?? false;
+      final host = first?.host ?? (radio ? connection?.kissHost ?? connection?.name : connection?.name) ?? '';
+      final port = first?.port ?? (radio ? connection?.kissPort ?? 0 : 0);
       s.error = connection != null && !s.connected
-          ? describeConnectionProblem(e, host: first?.host ?? connection.name, port: first?.port ?? 0)
+          ? describeConnectionProblem(e, host: host, port: port)
           : describeError(e);
     } finally {
       _outboxRead.remove(connectionId);

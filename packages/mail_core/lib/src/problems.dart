@@ -40,6 +40,7 @@ String describeRadioProblem(RadioProblem problem) => switch (problem) {
       RadioProblem.noAnswer => 'No answer. Check the callsign, digipeater path and that the radio is on.',
       RadioProblem.linkLost => 'The radio link was lost. Check the radio and try again.',
       RadioProblem.bluetoothOff => 'Bluetooth is off. Turn Bluetooth on and try again.',
+      RadioProblem.bluetoothDenied => 'Bluetooth permission is off for Packet Mail. Allow it in Settings.',
     };
 
 String _noReply(String host) => 'No reply from $host. Check the address and network.';

@@ -138,6 +138,21 @@ void main() {
       expect([for (final p in pairs) (p.older.id, p.newer.id)], [(local, tailscale)]);
     });
 
+    test('a radio connection and a network connection to the same BBS are not a duplicate', () async {
+      final network = await add('GB7BDH Network');
+      final radio = await db.into(db.connections).insert(ConnectionsCompanion.insert(
+          name: 'GB7BDH Radio',
+          bbsType: 'bpq',
+          portKind: 'fbb',
+          loginName: 'G4ABC',
+          bbsCall: const Value('GB7BDH'),
+          linkKind: const Value('tdbl1'),
+          bleDeviceId: const Value('td-1'),
+          bbsCallsign: const Value('GB7BDH-1')));
+      final pairs = await findDuplicateConnections(db);
+      expect([for (final p in pairs) (p.older.id, p.newer.id)], isNot(contains((network, radio))));
+    });
+
     test('one connection with both addresses and each message once, read and starred kept', () async {
       const lan = HostPort('192.168.1.87', 8011);
       const ts = HostPort('gb7bdh.tail1234.ts.net', 8011);
