@@ -44,3 +44,39 @@ String? checkPort(String? text) {
   if (port == null || port < 1 || port > 65535) return 'Enter a port number from 1 to 65535.';
   return null;
 }
+
+/// The BBS callsign for a radio connection: a callsign with an optional SSID.
+String? checkRadioCallsign(String? text) {
+  final s = (text ?? '').trim();
+  if (s.isEmpty) return 'Enter the BBS callsign.';
+  try {
+    parseRadioCallsign(s);
+    return null;
+  } on FormatException {
+    return 'That does not look like a callsign, such as GB7RDG-1.';
+  }
+}
+
+/// An optional digipeater path: up to eight callsigns separated by spaces.
+String? checkDigipeaterPath(String? text) {
+  final s = (text ?? '').trim();
+  if (s.isEmpty) return null;
+  try {
+    parseDigipeaterPath(s);
+    return null;
+  } on FormatException catch (e) {
+    return e.message.endsWith('.') ? e.message : '${e.message}.';
+  }
+}
+
+/// The optional command sent after connecting over AX.25.
+String? checkConnectCommand(String? text) {
+  final s = (text ?? '').trim();
+  if (s.isEmpty) return null;
+  try {
+    validateConnectCommand(s);
+    return null;
+  } on ArgumentError {
+    return 'Use one word of up to $maxConnectCommandLength letters or digits, such as BBS.';
+  }
+}

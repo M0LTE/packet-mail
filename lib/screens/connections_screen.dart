@@ -5,6 +5,7 @@ import 'package:mail_core/mail_core.dart';
 import '../connections.dart';
 import '../demo.dart';
 import '../providers.dart';
+import '../radio.dart';
 import '../sync.dart';
 import '../theme.dart';
 import '../view_choice.dart';
@@ -29,45 +30,40 @@ class ConnectionsScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Connections'),
         actions: [
-          IconButton(
-            tooltip: 'Add a connection',
-            icon: const Icon(Icons.add),
-            onPressed: () => _open(context, null),
-          ),
+          IconButton(tooltip: 'Add a connection', icon: const Icon(Icons.add), onPressed: () => _open(context, null)),
         ],
       ),
       body: switch (connections) {
         AsyncData(value: final list) when list.isEmpty => ListView(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text('No connections yet. Add one to reach your BBS.', style: text.titleMedium),
-              ),
-              ?demoOffer,
-            ],
-          ),
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text('No connections yet. Add one to reach your BBS.', style: text.titleMedium),
+            ),
+            ?demoOffer,
+          ],
+        ),
         AsyncData(value: final list) => ListView.separated(
-            itemCount: list.length + 2,
-            separatorBuilder: (_, i) => i == 0 || i == list.length ? const SizedBox.shrink() : const Divider(indent: 24),
-            itemBuilder: (context, i) {
-              if (i == 0) return const MergeOffer();
-              if (i == list.length + 1) return demoOffer ?? const SizedBox.shrink();
-              final c = list[i - 1];
-              return ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-                title: Text(c.name, style: text.titleMedium),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('${addressLine(addresses[c.id] ?? const [])}, ${connectionKind(c.bbsType, c.portKind)}',
-                        style: text.labelMedium),
-                    Text(lastSyncLine(c), style: text.bodySmall),
-                  ],
-                ),
-                onTap: () => _open(context, c),
-              );
-            },
-          ),
+          itemCount: list.length + 2,
+          separatorBuilder: (_, i) => i == 0 || i == list.length ? const SizedBox.shrink() : const Divider(indent: 24),
+          itemBuilder: (context, i) {
+            if (i == 0) return const MergeOffer();
+            if (i == list.length + 1) return demoOffer ?? const SizedBox.shrink();
+            final c = list[i - 1];
+            return ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+              title: Text(c.name, style: text.titleMedium),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(connectionSummary(c, addresses[c.id] ?? const []), style: text.labelMedium),
+                  Text(lastSyncLine(c), style: text.bodySmall),
+                ],
+              ),
+              onTap: () => _open(context, c),
+            );
+          },
+        ),
         AsyncError(:final error) => Center(child: Text('Could not load connections: $error')),
         _ => const SizedBox.shrink(),
       },
@@ -118,8 +114,7 @@ class _AddDemoOfferState extends ConsumerState<AddDemoOffer> {
             child: const Text('Add the demo BBS'),
           ),
           const SizedBox(height: 8),
-          Text('Our demo BBS with sample mail. No licence needed.',
-              textAlign: TextAlign.center, style: text.bodySmall),
+          Text('Our demo BBS with sample mail. No licence needed.', textAlign: TextAlign.center, style: text.bodySmall),
         ],
       ),
     );
@@ -128,10 +123,16 @@ class _AddDemoOfferState extends ConsumerState<AddDemoOffer> {
 
 /// "192.168.1.87:8011", or "192.168.1.87:8011 and 1 more".
 String addressLine(List<ConnectionAddress> addresses) => switch (addresses) {
-      [] => 'No address',
-      [final a] => '${a.host}:${a.port}',
-      [final a, ...final more] => '${a.host}:${a.port} and ${more.length} more',
-    };
+  [] => 'No address',
+  [final a] => '${a.host}:${a.port}',
+  [final a, ...final more] => '${a.host}:${a.port} and ${more.length} more',
+};
+
+/// The one-line description under a connection's name: its address and port
+/// kind on the network, or its radio link and BBS callsign over the air.
+String connectionSummary(Connection c, List<ConnectionAddress> addresses) => c.isRadio
+    ? '${connectionRadioLabel(c)}, ${c.bbsCallsign ?? 'Radio'}'
+    : '${addressLine(addresses)}, ${connectionKind(c.bbsType, c.portKind)}';
 
 /// "Last sync 28 Oct 09:12: Fetched 3 new messages", or that it has not
 /// synced. With several addresses, says which one it used.
@@ -142,7 +143,8 @@ String lastSyncLine(Connection c) {
   final t = at.toLocal();
   String two(int n) => n.toString().padLeft(2, '0');
   final when = '${t.day} ${months[t.month - 1]} ${two(t.hour)}:${two(t.minute)}';
-  final via = c.lastVia == null ? '' : ' via ${c.lastVia}';
+  final link = c.lastVia ?? (c.isRadio ? connectionRadioLabel(c) : null);
+  final via = link == null ? '' : ' via $link';
   return 'Last sync $when$via: ${c.lastSyncResult ?? 'no result recorded'}';
 }
 
@@ -168,6 +170,7 @@ class _ConnectionEditScreenState extends ConsumerState<ConnectionEditScreen> {
     if (c == null) return const [];
     return [for (final a in await ref.read(storeProvider).addressesOf(c.id)) a.hostPort];
   }
+
   var _passwordUnreadable = false;
 
   Future<String?> _readPassword() async {
@@ -182,8 +185,13 @@ class _ConnectionEditScreenState extends ConsumerState<ConnectionEditScreen> {
   }
 
   Future<void> _save(ConnectionDraft draft, String? password) async {
-    await saveConnection(ref.read(storeProvider), ref.read(passwordsProvider), draft,
-        id: widget.connection?.id, password: password);
+    await saveConnection(
+      ref.read(storeProvider),
+      ref.read(passwordsProvider),
+      draft,
+      id: widget.connection?.id,
+      password: password,
+    );
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -233,8 +241,9 @@ class _ConnectionEditScreenState extends ConsumerState<ConnectionEditScreen> {
                   child: TextButton(
                     key: const ValueKey('last-session'),
                     style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
-                    onPressed: () => Navigator.of(context)
-                        .push(MaterialPageRoute<void>(builder: (_) => LastSessionScreen(connection: c))),
+                    onPressed: () =>
+                        Navigator.of(context)
+                            .push(MaterialPageRoute<void>(builder: (_) => LastSessionScreen(connection: c))),
                     child: const Text('Last session'),
                   ),
                 ),
@@ -251,6 +260,7 @@ class _ConnectionEditScreenState extends ConsumerState<ConnectionEditScreen> {
                 initial: c,
                 initialAddresses: addresses,
                 initialPassword: password,
+                identityCallsign: ref.watch(identityProvider).value?.callsign ?? '',
                 loginNameForTest: () => ref.read(identityProvider).value?.name ?? '',
                 saveLabel: 'Save',
                 onSave: _save,
@@ -262,7 +272,6 @@ class _ConnectionEditScreenState extends ConsumerState<ConnectionEditScreen> {
     );
   }
 }
-
 
 /// Offers, once per pair, to merge two connections set up for the same
 /// account, such as one by home address and one over Tailscale.

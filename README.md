@@ -4,7 +4,7 @@ Packet radio BBS mail on your phone, for iPhone and Android.
 
 Packet Mail gives BBS mail the feel of an ordinary email client: an inbox, outbox and sent items, a bulletins browser and an address book. You add a connection to your BBS much as you would add an account to a mail app, and the app works the same whichever kind of connection it is.
 
-It talks to LinBPQ (BPQMail) over your network, through either its telnet port or its FBB port, and to the mailbox built into an XRouter node through its telnet port. Later connection types may run over the packet network itself, or talk to other BBS software.
+It talks to LinBPQ (BPQMail) over your network, through either its telnet port or its FBB port, or over packet radio, and to the mailbox built into an XRouter node through its telnet port or over packet radio. Radio connections use a TIDRADIO TD-BL-1 Bluetooth adapter, a KISS-over-BLE TNC, or KISS over TCP.
 
 **Get it:** [App Store](https://apps.apple.com/gb/app/id6827955908) for iPhone and iPad, [Google Play](https://play.google.com/store/apps/details?id=m0lte.packetmail) for Android, or the APK from the [latest release](https://github.com/m0lte/packet-mail/releases/latest).
 

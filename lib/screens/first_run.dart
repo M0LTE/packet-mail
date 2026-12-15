@@ -193,6 +193,7 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
                         Text('CONNECTION', style: Logbook.sectionLabel),
                         const SizedBox(height: 8),
                         ConnectionForm(
+                          identityCallsign: _callsign.text.trim().toUpperCase(),
                           loginNameForTest: () => _name.text.trim(),
                           saveLabel: 'Save and finish',
                           onSave: _save,
