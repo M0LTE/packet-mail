@@ -4,8 +4,9 @@ import '../transport/radio_connection.dart';
 import 'mail_store.dart';
 
 /// Two connections to the same account on the same BBS: the same kind
-/// (both network or both radio), BBS type, port kind and login name, and the
-/// same BBS callsign learned at login. [older] was added first.
+/// (both network, or both radio on the same link kind), BBS type, port kind
+/// and login name, and the same BBS callsign learned at login. [older] was
+/// added first.
 typedef DuplicatePair = ({Connection older, Connection newer});
 
 /// The same account set up twice, for example once by its address at home
@@ -21,6 +22,7 @@ Future<List<DuplicatePair>> findDuplicateConnections(MailStore store) async {
     for (final b in all.skip(i + 1)) {
       if (paired.contains(b.id)) continue;
       if (b.isRadio == a.isRadio &&
+          (!a.isRadio || b.linkKindValue == a.linkKindValue) &&
           b.bbsType == a.bbsType &&
           b.portKind == a.portKind &&
           b.bbsCall?.toUpperCase() == a.bbsCall!.toUpperCase() &&

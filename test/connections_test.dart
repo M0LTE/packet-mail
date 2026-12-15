@@ -327,6 +327,59 @@ void main() {
     await app.dispose(tester);
   });
 
+  testWidgets('radio connections on different link kinds are not offered for merge', (tester) async {
+    final app = await seeded(tester, also: (app, id) async {
+      final store = app.store;
+      await store.into(store.connections).insert(ConnectionsCompanion.insert(
+            name: 'Home BBS TD',
+            bbsType: 'bpq',
+            portKind: 'fbb',
+            loginName: 'M0LTE',
+            linkKind: const Value('tdbl1'),
+            bleDeviceId: const Value('td-1'),
+            bbsCallsign: const Value('GB7RDG-1'),
+            bbsCall: const Value('GB7RDG'),
+          ));
+      await store.into(store.connections).insert(ConnectionsCompanion.insert(
+            name: 'Home BBS Kiss',
+            bbsType: 'bpq',
+            portKind: 'fbb',
+            loginName: 'M0LTE',
+            linkKind: const Value('kissTcp'),
+            kissHost: const Value('192.168.1.20'),
+            kissPort: const Value(8001),
+            bbsCallsign: const Value('GB7RDG-1'),
+            bbsCall: const Value('GB7RDG'),
+          ));
+    });
+    expect(find.text('Home BBS TD'), findsOneWidget);
+    expect(find.text('Home BBS Kiss'), findsOneWidget);
+    expect(find.byKey(const ValueKey('merge-offer')), findsNothing);
+    await app.dispose(tester);
+  });
+
+  testWidgets('two radio connections on the same link kind are offered for merge', (tester) async {
+    final app = await seeded(tester, also: (app, id) async {
+      final store = app.store;
+      for (final name in ['Home BBS TD 1', 'Home BBS TD 2']) {
+        await store.into(store.connections).insert(ConnectionsCompanion.insert(
+              name: name,
+              bbsType: 'bpq',
+              portKind: 'fbb',
+              loginName: 'M0LTE',
+              linkKind: const Value('tdbl1'),
+              bleDeviceId: const Value('td-1'),
+              bbsCallsign: const Value('GB7RDG-1'),
+              bbsCall: const Value('GB7RDG'),
+            ));
+      }
+    });
+    expect(find.text('Home BBS TD 1'), findsOneWidget);
+    expect(find.text('Home BBS TD 2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('merge-offer')), findsOneWidget);
+    await app.dispose(tester);
+  });
+
   testWidgets('two connections for one account are offered as one, and merging keeps each message once',
       (tester) async {
     final (app, older, newer) = await twins(tester);

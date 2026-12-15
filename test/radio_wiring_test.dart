@@ -419,6 +419,45 @@ void main() {
     expect(missing, isA<RadioLinkException>().having((e) => e.problem, 'problem', RadioProblem.noAnswer));
     expect(radioSetupProblem(const SocketException('Connection refused')), isNull);
     expect(radioSetupProblem(TimeoutException('Timed out')), isNull);
+    expect(radioSetupProblem(TimeoutException('Timed out'), kind: LinkKind.tdbl1),
+        isA<RadioLinkException>().having((e) => e.problem, 'problem', RadioProblem.noAnswer));
+    expect(radioSetupProblem(TimeoutException('Timed out'), kind: LinkKind.bleKiss),
+        isA<RadioLinkException>().having((e) => e.problem, 'problem', RadioProblem.noAnswer));
+    expect(radioSetupProblem(TimeoutException('Timed out'), kind: LinkKind.kissTcp), isNull);
+  });
+
+  test('a Bluetooth link timeout gives radio advice while a KISS TCP timeout keeps host and port advice', () async {
+    Future<Object> open(RadioLinkSpec spec) async => await openRadioTransport(
+          spec: spec,
+          localCallsign: 'Q0USR',
+          bbsCallsign: 'Q0TST-1',
+          ble: TestBleCentral(),
+          openLink: (_) async => throw TimeoutException('setup timed out'),
+        );
+
+    Object? tdError;
+    try {
+      await open(const RadioLinkSpec(kind: LinkKind.tdbl1, bleDeviceId: 'td-1'));
+    } on Object catch (e) {
+      tdError = e;
+    }
+    expect(tdError, isA<RadioLinkException>().having((e) => e.problem, 'problem', RadioProblem.noAnswer));
+    expect(
+      describeConnectionProblem(tdError!, host: 'Radio BBS', port: 0),
+      'No answer. Check the callsign, digipeater path and that the radio is on.',
+    );
+
+    Object? kissError;
+    try {
+      await open(const RadioLinkSpec(kind: LinkKind.kissTcp, kissHost: '192.168.1.20', kissPort: 8001));
+    } on Object catch (e) {
+      kissError = e;
+    }
+    expect(kissError, isA<TimeoutException>());
+    expect(
+      describeConnectionProblem(kissError!, host: '192.168.1.20', port: 8001),
+      'No reply from 192.168.1.20. Check the address and network.',
+    );
   });
 
   test('testConnection reports a refused KISS TCP port with host and port advice', () async {

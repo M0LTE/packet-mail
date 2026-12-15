@@ -91,7 +91,10 @@ class _ChosenBleBackend implements BleBackend {
 
 /// Translates link setup failures into the problems mail_core explains in
 /// plain words. Returns null when [error] should be left as it is.
-Exception? radioSetupProblem(Object error) {
+///
+/// A timeout is a radio no-answer only on the Bluetooth links. On KISS over
+/// TCP it stays a timeout so `describeConnectionProblem` names the host.
+Exception? radioSetupProblem(Object error, {LinkKind? kind}) {
   if (error is RadioLinkException) return error;
   if (error is UniversalBleException) {
     switch (error.code) {
@@ -108,6 +111,9 @@ Exception? radioSetupProblem(Object error) {
     }
   }
   if (error is BleLinkException) return RadioLinkException(RadioProblem.noAnswer, error.message);
+  if (error is TimeoutException && kind != null && kind.isRadio && kind != LinkKind.kissTcp) {
+    return RadioLinkException(RadioProblem.noAnswer, '$error');
+  }
   return null;
 }
 
@@ -134,7 +140,7 @@ Future<Ax25Transport> openRadioTransport({
   try {
     link = await (openLink ?? (s) => openByteLink(s, ble: ble, clock: clock))(spec);
   } on Object catch (error) {
-    final mapped = radioSetupProblem(error);
+    final mapped = radioSetupProblem(error, kind: spec.kind);
     if (mapped != null) throw mapped;
     rethrow;
   }
