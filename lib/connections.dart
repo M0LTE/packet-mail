@@ -1,7 +1,9 @@
+import 'package:ax25_ble/ax25_ble.dart';
 import 'package:drift/drift.dart';
 import 'package:mail_core/mail_core.dart';
 
 import 'passwords.dart';
+import 'radio.dart';
 
 /// The BBS types the app can talk to, by stored id.
 enum BbsType {
@@ -62,6 +64,13 @@ class ConnectionDraft {
     required this.loginName,
     this.personalDownload = PersonalDownload.onOpen,
     this.bbsType = 'bpq',
+    this.linkKind = LinkKind.tcp,
+    this.bleDeviceId,
+    this.kissHost,
+    this.kissPort,
+    this.bbsCallsign,
+    this.digipeaters,
+    this.connectCommand,
   });
 
   final String name;
@@ -69,11 +78,28 @@ class ConnectionDraft {
   /// A [BbsType] id.
   final String bbsType;
 
-  /// Where the BBS is reached, tried in this order. At least one.
+  /// Where the BBS is reached, tried in this order. At least one for network connections.
   final List<HostPort> addresses;
   final PortKind portKind;
   final String loginName;
   final PersonalDownload personalDownload;
+
+  /// How this connection reaches the BBS: TCP or one of the radio links.
+  final LinkKind linkKind;
+
+  /// The chosen BLE device id, for the two Bluetooth links.
+  final String? bleDeviceId;
+
+  /// The KISS over TCP host and port.
+  final String? kissHost;
+  final int? kissPort;
+
+  /// The BBS callsign, digipeater path and optional post-connect command.
+  final String? bbsCallsign;
+  final String? digipeaters;
+  final String? connectCommand;
+
+  bool get isRadio => linkKind.isRadio;
 
   ConnectionsCompanion toCompanion() => ConnectionsCompanion(
         name: Value(name),
@@ -81,6 +107,13 @@ class ConnectionDraft {
         portKind: Value(portKind.id),
         loginName: Value(loginName),
         personalDownload: Value(personalDownload.id),
+        linkKind: Value(linkKind.id),
+        bleDeviceId: Value(bleDeviceId),
+        kissHost: Value(kissHost),
+        kissPort: Value(kissPort),
+        bbsCallsign: Value(bbsCallsign),
+        digipeaters: Value(digipeaters),
+        connectCommand: Value(connectCommand),
       );
 }
 
@@ -104,7 +137,14 @@ Future<int> saveConnection(
     // Another account or BBS may or may not start the BBS by itself.
     final same = _sameList(oldAddresses, draft.addresses) &&
         old.loginName == draft.loginName &&
-        old.bbsType == draft.bbsType;
+        old.bbsType == draft.bbsType &&
+        old.linkKind == draft.linkKind.id &&
+        old.bleDeviceId == draft.bleDeviceId &&
+        old.kissHost == draft.kissHost &&
+        old.kissPort == draft.kissPort &&
+        old.bbsCallsign == draft.bbsCallsign &&
+        old.digipeaters == draft.digipeaters &&
+        old.connectCommand == draft.connectCommand;
     await (store.update(store.connections)..where((c) => c.id.equals(id))).write(same
         ? draft.toCompanion()
         : draft.toCompanion()
@@ -211,11 +251,52 @@ MailDriver newDriver(String bbsType, PortKind portKind, Transport transport,
       BbsType.xrouter => XRouterDriver(transport, timeout: timeout),
     };
 
+/// The driver for [bbsType] over a radio [transport]: login is by callsign
+/// only, with no password.
+MailDriver newRadioDriver(String bbsType, Transport transport, {required Duration timeout}) =>
+    switch (BbsType.byId(bbsType)) {
+      BbsType.bpq => BpqDriver.radio(transport, timeout: timeout),
+      BbsType.xrouter => XRouterDriver.radio(transport, timeout: timeout),
+    };
+
 /// Connects, logs in, lists personal mail and disconnects, keeping the
 /// traffic in [log]. With several addresses, says which one answered.
 Future<String> testConnection(ConnectionDraft draft,
-    {required String password, required String name, TrafficLog? log, TransportOpener open = openTcp}) async {
+    {required String password,
+    required String name,
+    TrafficLog? log,
+    TransportOpener open = openTcp,
+    BleBackend? ble}) async {
   MailDriver? driver;
+  if (draft.isRadio) {
+    final label = radioLinkLabel(draft.linkKind, kissHost: draft.kissHost, kissPort: draft.kissPort);
+    try {
+      final transport = await openRadioTransport(
+        spec: RadioLinkSpec(
+          kind: draft.linkKind,
+          bleDeviceId: draft.bleDeviceId,
+          kissHost: draft.kissHost,
+          kissPort: draft.kissPort,
+        ),
+        localCallsign: draft.loginName,
+        bbsCallsign: draft.bbsCallsign ?? '',
+        digipeaters: draft.digipeaters,
+        connectCommand: draft.connectCommand,
+        ble: ble ?? newBleCentral(),
+        timeout: const Duration(seconds: 15),
+      );
+      final recorded = log?.record(transport, '${draft.name}, $label, connection test') ?? transport;
+      final connected = newRadioDriver(draft.bbsType, recorded, timeout: const Duration(seconds: 15));
+      driver = connected;
+      await connected.logIn(user: draft.loginName, password: '', name: name);
+      final count = (await connected.listPersonal()).length;
+      return 'Connected via $label. $count ${count == 1 ? 'message' : 'messages'} in your inbox.';
+    } on Exception catch (e) {
+      return describeConnectionProblem(e, host: draft.kissHost ?? draft.name, port: draft.kissPort ?? 0);
+    } finally {
+      await driver?.disconnect();
+    }
+  }
   try {
     final (connected, address) = await connectAndLogIn(
       draft.addresses,

@@ -138,6 +138,40 @@ void main() {
       expect([for (final p in pairs) (p.older.id, p.newer.id)], [(local, tailscale)]);
     });
 
+    test('a radio connection and a network connection to the same BBS are not a duplicate', () async {
+      final network = await add('GB7BDH Network');
+      final radio = await db.into(db.connections).insert(ConnectionsCompanion.insert(
+          name: 'GB7BDH Radio',
+          bbsType: 'bpq',
+          portKind: 'fbb',
+          loginName: 'G4ABC',
+          bbsCall: const Value('GB7BDH'),
+          linkKind: const Value('tdbl1'),
+          bleDeviceId: const Value('td-1'),
+          bbsCallsign: const Value('GB7BDH-1')));
+      final pairs = await findDuplicateConnections(db);
+      expect([for (final p in pairs) (p.older.id, p.newer.id)], isNot(contains((network, radio))));
+    });
+
+    test('radio connections pair only on the same link kind', () async {
+      Future<int> radio(String name, String link) => db.into(db.connections).insert(ConnectionsCompanion.insert(
+          name: name,
+          bbsType: 'bpq',
+          portKind: 'fbb',
+          loginName: 'G4ABC',
+          bbsCall: const Value('GB7BDH'),
+          linkKind: Value(link),
+          bleDeviceId: const Value('td-1'),
+          kissHost: const Value('192.168.1.20'),
+          kissPort: const Value(8001),
+          bbsCallsign: const Value('GB7BDH-1')));
+      final td1 = await radio('GB7BDH TD 1', 'tdbl1');
+      final td2 = await radio('GB7BDH TD 2', 'tdbl1');
+      await radio('GB7BDH Kiss', 'kissTcp');
+      final pairs = await findDuplicateConnections(db);
+      expect([for (final p in pairs) (p.older.id, p.newer.id)], [(td1, td2)]);
+    });
+
     test('one connection with both addresses and each message once, read and starred kept', () async {
       const lan = HostPort('192.168.1.87', 8011);
       const ts = HostPort('gb7bdh.tail1234.ts.net', 8011);

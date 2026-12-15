@@ -6,6 +6,8 @@
 	<false/>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Packet Mail connects to your BBS on your local network.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Packet Mail uses Bluetooth to connect to your radio or TNC.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

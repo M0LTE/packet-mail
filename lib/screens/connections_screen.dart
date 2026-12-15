@@ -5,6 +5,7 @@ import 'package:mail_core/mail_core.dart';
 import '../connections.dart';
 import '../demo.dart';
 import '../providers.dart';
+import '../radio.dart';
 import '../sync.dart';
 import '../theme.dart';
 import '../view_choice.dart';
@@ -59,8 +60,7 @@ class ConnectionsScreen extends ConsumerWidget {
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${addressLine(addresses[c.id] ?? const [])}, ${connectionKind(c.bbsType, c.portKind)}',
-                        style: text.labelMedium),
+                    Text(connectionSummary(c, addresses[c.id] ?? const []), style: text.labelMedium),
                     Text(lastSyncLine(c), style: text.bodySmall),
                   ],
                 ),
@@ -133,6 +133,12 @@ String addressLine(List<ConnectionAddress> addresses) => switch (addresses) {
       [final a, ...final more] => '${a.host}:${a.port} and ${more.length} more',
     };
 
+/// The one-line description under a connection's name: its address and port
+/// kind on the network, or its radio link and BBS callsign over the air.
+String connectionSummary(Connection c, List<ConnectionAddress> addresses) => c.isRadio
+    ? '${connectionRadioLabel(c)}, ${c.bbsCallsign ?? 'Radio'}'
+    : '${addressLine(addresses)}, ${connectionKind(c.bbsType, c.portKind)}';
+
 /// "Last sync 28 Oct 09:12: Fetched 3 new messages", or that it has not
 /// synced. With several addresses, says which one it used.
 String lastSyncLine(Connection c) {
@@ -142,7 +148,8 @@ String lastSyncLine(Connection c) {
   final t = at.toLocal();
   String two(int n) => n.toString().padLeft(2, '0');
   final when = '${t.day} ${months[t.month - 1]} ${two(t.hour)}:${two(t.minute)}';
-  final via = c.lastVia == null ? '' : ' via ${c.lastVia}';
+  final link = c.lastVia ?? (c.isRadio ? connectionRadioLabel(c) : null);
+  final via = link == null ? '' : ' via $link';
   return 'Last sync $when$via: ${c.lastSyncResult ?? 'no result recorded'}';
 }
 
@@ -251,6 +258,7 @@ class _ConnectionEditScreenState extends ConsumerState<ConnectionEditScreen> {
                 initial: c,
                 initialAddresses: addresses,
                 initialPassword: password,
+                identityCallsign: ref.watch(identityProvider).value?.callsign ?? '',
                 loginNameForTest: () => ref.read(identityProvider).value?.name ?? '',
                 saveLabel: 'Save',
                 onSave: _save,

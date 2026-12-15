@@ -54,7 +54,7 @@
 
     <section aria-labelledby="who">
       <h2 id="who">Who it's for</h2>
-      <p>Packet Mail is for licensed radio amateurs who have an account on a packet BBS. It talks to your own BBS over your home network, or over a VPN such as Tailscale when you're away. It doesn't need a radio of its own, and it doesn't send anything over the air itself: your BBS does that, as it always has.</p>
+      <p>Packet Mail is for licensed radio amateurs who have an account on a packet BBS. It talks to your own BBS over your home network or a VPN such as Tailscale when you're away, or over packet radio through your own radio or TNC.</p>
     </section>
 
     <section id="features" aria-labelledby="features-title">
@@ -90,6 +90,27 @@
     <section aria-labelledby="bbs">
       <h2 id="bbs">Works with LinBPQ and XRouter</h2>
       <p>Packet Mail talks to <strong>LinBPQ</strong> (BPQMail) through its telnet port or its FBB port, and to the mailbox built into an <strong>XRouter</strong> node through its telnet port. If you can log in to your BBS with telnet, Packet Mail can probably talk to it too.</p>
+    </section>
+
+    <section aria-labelledby="radio">
+      <h2 id="radio">Over packet radio</h2>
+      <p>Add a radio connection to reach your BBS over the air from your phone. Choose how the phone talks to your radio:</p>
+      <ul class="features">
+        <li>
+          <h3>TD-BL-1 Bluetooth</h3>
+          <p>For the TIDRADIO TD-BL-1 adapter. Set the radio to PACKET/P and pick the adapter in the app.</p>
+        </li>
+        <li>
+          <h3>KISS over BLE</h3>
+          <p>For a Bluetooth LE KISS TNC, such as a Mobilinkd TNC3 or TNC4.</p>
+        </li>
+        <li>
+          <h3>KISS over TCP</h3>
+          <p>For a KISS TNC or sound modem on your home network. Enter its host and port.</p>
+        </li>
+      </ul>
+      <p>Enter the BBS callsign and any digipeaters you use. If the mailbox sits behind a node prompt, add the command to send after connecting, such as BBS. The app connects using your station identity's callsign.</p>
+      <p>Radio is slower than the network, so sync fetches message headers only. A message's text downloads when you open it.</p>
     </section>
 
     <section aria-labelledby="gallery-title">

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -301,6 +302,27 @@ void main() {
       expect(r.ok, isFalse);
       expect(r.summary, 'Could not connect. The BBS did not accept the login name or password. Check them and try again.');
       expect((await connection()).lastSyncResult, r.summary);
+    });
+
+    test('a radio connection failure names the KISS host and port', () async {
+      final radio = await db.into(db.connections).insert(ConnectionsCompanion.insert(
+            name: 'GB7RDG radio',
+            bbsType: 'bpq',
+            portKind: 'fbb',
+            loginName: 'tf',
+            linkKind: const Value('kissTcp'),
+            kissHost: const Value('192.168.1.20'),
+            kissPort: const Value(8001),
+            bbsCallsign: const Value('GB7RDG-1'),
+          ));
+      engine = SyncEngine(
+        db,
+        (c) async => throw const SocketException('x', osError: OSError('Connection refused', 111)),
+        clock: () => clock,
+      );
+      final r = await engine.sync(radio);
+      expect(r.summary,
+          'Could not connect. Nothing answered on port 8001 at 192.168.1.20. Check the port and that the BBS is running.');
     });
 
     test('two syncs at once share one session', () async {

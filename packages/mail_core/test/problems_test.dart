@@ -36,5 +36,7 @@ void main() {
         'The radio link was lost. Check the radio and try again.');
     expect(describe(const RadioLinkException(RadioProblem.bluetoothOff)),
         'Bluetooth is off. Turn Bluetooth on and try again.');
+    expect(describe(const RadioLinkException(RadioProblem.bluetoothDenied)),
+        'Bluetooth permission is off for Packet Mail. Allow it in Settings.');
   });
 }

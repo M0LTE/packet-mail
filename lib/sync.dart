@@ -1,18 +1,61 @@
+import 'package:ax25_ble/ax25_ble.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mail_core/mail_core.dart';
+import 'package:modem_host/modem_host.dart' show Clock;
 
 import 'connections.dart';
 import 'passwords.dart';
 import 'providers.dart';
+import 'radio.dart';
 import 'report.dart';
 
 /// Connects to the first of [connection]'s addresses that answers and logs
 /// in, keeping the traffic in [log]. Remembers which address answered.
 Future<MailDriver> connectDriver(MailStore store, PasswordStore passwords, Connection connection,
-    {TrafficLog? log, TransportOpener open = openTcp}) async {
+    {TrafficLog? log,
+    TransportOpener open = openTcp,
+    BleBackend? ble,
+    ByteLinkOpener? openRadioLink,
+    Clock? radioClock}) async {
   final password = await passwords.read(connection.id) ?? '';
   final identity = await (store.select(store.identities)..limit(1)).getSingleOrNull();
+  if (connection.isRadio) {
+    final label = connectionRadioLabel(connection);
+    final callsign = identity?.callsign ?? connection.loginName;
+    final transport = await openRadioTransport(
+      spec: RadioLinkSpec(
+        kind: connection.linkKindValue,
+        bleDeviceId: connection.bleDeviceId,
+        kissHost: connection.kissHost,
+        kissPort: connection.kissPort,
+      ),
+      localCallsign: callsign,
+      bbsCallsign: connection.bbsCallsign ?? '',
+      digipeaters: connection.digipeaters,
+      connectCommand: connection.connectCommand,
+      ble: ble ?? newBleCentral(),
+      openLink: openRadioLink,
+      clock: radioClock,
+    );
+    final driver = newRadioDriver(
+      connection.bbsType,
+      log?.record(transport, '${connection.name}, $label') ?? transport,
+      timeout: const Duration(seconds: 30),
+    );
+    try {
+      await driver.logIn(user: callsign, password: '', name: identity?.name ?? '');
+    } on Object {
+      await driver.disconnect().catchError((_) {});
+      rethrow;
+    }
+    await (store.update(store.connections)..where((c) => c.id.equals(connection.id))).write(ConnectionsCompanion(
+      lastVia: Value(label),
+      // Which BBS this is, to tell the same BBS reached two ways from another.
+      bbsCall: driver.bbsCall == null ? const Value.absent() : Value(driver.bbsCall),
+    ));
+    return driver;
+  }
   final addresses = [for (final a in await store.addressesOf(connection.id)) a.hostPort];
   final (driver, address) = await connectAndLogIn(
     addresses,
@@ -42,7 +85,8 @@ final driverFactoryProvider = Provider<DriverFactory>((ref) {
   final store = ref.watch(storeProvider);
   final passwords = ref.watch(passwordsProvider);
   final log = ref.watch(trafficLogProvider);
-  return (connection) => connectDriver(store, passwords, connection, log: log);
+  final ble = ref.watch(bleBackendProvider);
+  return (connection) => connectDriver(store, passwords, connection, log: log, ble: ble);
 });
 
 final syncEngineProvider = Provider<SyncEngine>(

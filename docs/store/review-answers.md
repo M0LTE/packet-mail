@@ -21,6 +21,11 @@ App Store Connect, App Privacy, Get Started.
 
 Mail, bulletins, contacts, callsigns and passwords stay on the phone or go only to the BBS the user chose, so they are not "collected" in Apple's sense.
 
+## Permissions
+
+- **Bluetooth:** used only to talk to the user's own radio adapter or TNC. Nothing is collected.
+- **Location (Android 11 and older):** Android requires location permission for Bluetooth scanning. The app does not use location.
+
 ## Apple: other questions
 
 - **Export compliance:** the app uses no non-exempt encryption (already declared in the build with ITSAppUsesNonExemptEncryption = NO; the feedback upload uses HTTPS from the operating system, which is exempt).

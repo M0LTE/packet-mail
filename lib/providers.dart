@@ -1,10 +1,13 @@
+import 'package:ax25_ble/ax25_ble.dart';
 import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mail_core/mail_core.dart';
 
+import 'app_settings.dart';
 import 'connections.dart';
 import 'passwords.dart';
+import 'radio.dart';
 import 'report.dart';
 
 /// The app's one database. Tests override it with an in-memory store.
@@ -18,8 +21,16 @@ final passwordsProvider = Provider<PasswordStore>((ref) => const SecurePasswordS
 
 final connectionTesterProvider = Provider<ConnectionTester>((ref) {
   final log = ref.watch(trafficLogProvider);
-  return (draft, {required password, required name}) => testConnection(draft, password: password, name: name, log: log);
+  final ble = ref.watch(bleBackendProvider);
+  return (draft, {required password, required name}) =>
+      testConnection(draft, password: password, name: name, log: log, ble: ble);
 });
+
+/// The phone's Bluetooth central. Tests swap in a fake.
+final bleBackendProvider = Provider<BleBackend>((ref) => newBleCentral());
+
+/// Opens this app's settings page. Tests swap in a fake.
+final appSettingsOpenerProvider = Provider<Future<void> Function()>((ref) => openAppSettings);
 
 /// The identity, or null before first run is finished.
 final identityProvider = StreamProvider<Identity?>((ref) {
