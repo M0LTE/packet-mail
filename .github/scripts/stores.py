@@ -4,6 +4,7 @@
   stores.py testflight VERSION BUILD   prints "uploaded" if App Store Connect has that build, ready to submit
   stores.py play CODE                  prints "uploaded" if Google Play has had that version code uploaded
   stores.py promote CODE NOTES         releases that version code to Google Play production, with NOTES as en-GB "What's new"
+  stores.py whattotest VERSION BUILD NOTES  waits for that build on App Store Connect and sets its TestFlight "What to Test"
 
 Credentials come from the environment: ASC_KEY_ID, ASC_ISSUER_ID and ASC_KEY_P8 for Apple,
 PLAY_JSON (the service account's JSON key) for Google. Standard library and openssl only.
@@ -106,6 +107,41 @@ def testflight(version, build):
     print("uploaded")
 
 
+def whattotest(version, build, notes_path):
+    with open(notes_path, encoding="utf-8") as f:
+        notes = f.read()[:4000]
+    api = "https://api.appstoreconnect.apple.com/v1"
+    token = apple_token()
+    apps = request("GET", f"{api}/apps?filter[bundleId]={APP}", token)["data"]
+    if not apps:
+        sys.exit(f"App Store Connect has no app {APP}")
+    query = urllib.parse.urlencode({"filter[app]": apps[0]["id"], "filter[version]": build,
+                                    "filter[preReleaseVersion.version]": version})
+    # The build record appears a few minutes after the upload finishes.
+    deadline = time.time() + 45 * 60
+    while True:
+        token = apple_token()
+        builds = request("GET", f"{api}/builds?{query}", token)["data"]
+        if builds:
+            break
+        if time.time() > deadline:
+            sys.exit(f"Build {version} ({build}) did not appear on App Store Connect within 45 minutes.")
+        time.sleep(60)
+    build_id = builds[0]["id"]
+    locs = request("GET", f"{api}/builds/{build_id}/betaBuildLocalizations", token)["data"]
+    if locs:
+        for loc in locs:
+            request("PATCH", f"{api}/betaBuildLocalizations/{loc['id']}", token,
+                    body={"data": {"type": "betaBuildLocalizations", "id": loc["id"],
+                                   "attributes": {"whatsNew": notes}}})
+        print(f"What to Test set for {', '.join(l['attributes']['locale'] for l in locs)}")
+    else:
+        request("POST", f"{api}/betaBuildLocalizations", token,
+                body={"data": {"type": "betaBuildLocalizations", "attributes": {"locale": "en-GB", "whatsNew": notes},
+                               "relationships": {"build": {"data": {"type": "builds", "id": build_id}}}}})
+        print("What to Test set for en-GB")
+
+
 def play_token():
     account = json.loads(os.environ["PLAY_JSON"])
     now = int(time.time())
@@ -149,4 +185,4 @@ def promote(code, notes_path):
 
 if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
-    {"testflight": testflight, "play": play, "promote": promote}[cmd](*args)
+    {"testflight": testflight, "play": play, "promote": promote, "whattotest": whattotest}[cmd](*args)

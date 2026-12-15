@@ -18,7 +18,7 @@ Tag by SHA rather than `master` or `HEAD`, so a stale checkout can't tag the wro
 
 ## Test first
 
-To try a build on testers before it goes public, tag it `test-v1.0.24` instead (steps 1 to 4 otherwise the same). That uploads it to TestFlight and to Google Play's closed testing track, and nothing else: no App Store submission, no Play production, no GitHub release. TestFlight's internal testers get it once Apple has processed it.
+To try a build on testers before it goes public, tag it `test-v1.0.24` instead (steps 1 to 4 otherwise the same). That uploads it to TestFlight and to Google Play's closed testing track, and nothing else: no App Store submission, no Play production, no GitHub release. TestFlight's internal testers get it once Apple has processed it. Its "What to Test" comes from `release-notes/<version>.test.txt`, or `<version>.txt` without one.
 
 When it's good, tag the same commit `v1.0.24`. The stores already have that build, so the release run promotes it rather than building it again: it submits the TestFlight build for App Store review (released automatically once approved) and moves the version code to Play production, with the same "What's new". The GitHub release and its APKs are made as usual.
 

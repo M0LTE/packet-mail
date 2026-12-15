@@ -349,6 +349,20 @@ jobs:
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${auth[@]}"
           rm -f "$key"
+      - name: Set TestFlight "What to Test"
+        if: steps.ready.outputs.go
+        # Notes are a courtesy to testers; never let them hold up the App Store job.
+        continue-on-error: true
+        timeout-minutes: 50
+        run: |
+          v="${{ needs.version.outputs.name }}"
+          notes="release-notes/$v.test.txt"
+          [ -f "$notes" ] || notes="release-notes/$v.txt"
+          if [ -f "$notes" ]; then
+            python3 .github/scripts/stores.py whattotest "$v" "${{ needs.version.outputs.code }}" "$notes"
+          else
+            echo "No release notes for $v; What to Test left empty."
+          fi
 
   app-store:
     name: Submit to the App Store

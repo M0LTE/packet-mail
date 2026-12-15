@@ -1,0 +1,16 @@
+New in this build: mail over packet radio.
+
+To try it:
+1. Settings, Connections, Add a connection, then choose Radio.
+2. Link: TD-BL-1 (a TIDRADIO adapter on a radio running PACKET/P), KISS over BLE (a Bluetooth KISS TNC such as a Mobilinkd), or KISS over TCP (the host and port of Dire Wolf, LinBPQ or similar on your network). For Bluetooth, tap Device to choose it.
+3. BBS callsign: the BBS's own callsign, or the node's if the BBS sits behind a node prompt. Then put the command that reaches the BBS, usually BBS, in Command after connect.
+4. Add digipeaters if you need them, save, and sync.
+
+Over radio the app lists your mail and downloads a message only when you open it.
+
+Please tell us:
+- whether it connects, and how long a sync takes;
+- which radio, adapter or TNC you used;
+- anything unclear on the form, and any Bluetooth permission prompt that looks wrong.
+
+Network connections should work exactly as before. Please say if anything changed.
