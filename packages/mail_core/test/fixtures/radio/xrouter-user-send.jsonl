@@ -1,0 +1,28 @@
+# Recorded 2026-12-15 against XRouter 505p over AX.25 (KISS TCP bridge); do not edit.
+{"t":0.004,"dir":"rx","data":"[XR-505p-BFHM$]\r"}
+{"t":0.004,"dir":"rx","data":"Welcome to Q0XR's PMS\rYou have 0 new messages\rPlease use the 'NH' command to set your 'home' BBS.\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.005,"dir":"tx","data":"NP 0\r"}
+{"t":0.06,"dir":"rx","data":"Pagination is OFF\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.061,"dir":"tx","data":"LC\r"}
+{"t":0.11,"dir":"rx","data":"Bulletin Categories matching '*':\r\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.113,"dir":"tx","data":"SP Q0OTH @ Q0XR.#42.GBR.EURO\r"}
+{"t":0.161,"dir":"rx","data":"To: Q0OTH @ Q0XR\rEnter subject (or empty line to abort):\r"}
+{"t":0.162,"dir":"tx","data":"Hello over radio\r"}
+{"t":0.211,"dir":"rx","data":"\rEnter message, ending ctrl-Z or /EX (/QQ to abort)\r"}
+{"t":0.212,"dir":"tx","data":"Line one\r"}
+{"t":0.212,"dir":"tx","data":"Line two\r"}
+{"t":0.212,"dir":"tx","data":"/EX\r"}
+{"t":0.679,"dir":"rx","data":"\r*** Message 1 saved\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.681,"dir":"tx","data":"SB ALL @ GBR\r"}
+{"t":0.731,"dir":"rx","data":"To: ALL @ GBR\rEnter subject (or empty line to abort):\r"}
+{"t":0.732,"dir":"tx","data":"Radio bulletin\r"}
+{"t":0.78,"dir":"rx","data":"\rEnter message, ending ctrl-Z or /EX (/QQ to abort)\r"}
+{"t":0.781,"dir":"tx","data":"Radio bulletin body.\r"}
+{"t":0.781,"dir":"tx","data":"/EX\r"}
+{"t":1.005,"dir":"rx","data":"\r*** Message 2 saved\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":1.006,"dir":"tx","data":"LB 99999\r"}
+{"t":1.056,"dir":"rx","data":" Msg# TS Rcvd  Size  To      At     From   Subject\r    2 B$ 20:56  293  ALL    @GBR    Q0USR  Radio bulletin\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":1.062,"dir":"tx","data":"L< Q0USR\r"}
+{"t":1.108,"dir":"rx","data":" Msg# TS Rcvd  Size  To      At     From   Subject\r    1 PN 20:56  291  Q0OTH          Q0USR  Hello over radio\r    2 B$ 20:56  293  ALL    @GBR    Q0USR  Radio bulletin\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":1.109,"dir":"tx","data":"B\r"}
+{"t":1.117,"dir":"rx","data":"  - Logged off\r"}

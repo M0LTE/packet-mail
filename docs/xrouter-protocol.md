@@ -193,6 +193,25 @@ The driver doesn't change the setting (that would change it for the user's termi
 
 LinBPQ's mailbox has no colour setting for users, and none was seen in its replies.
 
-## 11. The test XRouter
+## 11. Over AX.25
+
+Recorded 2026-12-15 against a local XRouter 505p on an AX.25 KISS interface, connected through a KISS-over-TCP bridge, in `packages/mail_core/test/fixtures/radio/xrouter-user-send.jsonl` and `xrouter-other-read-kill.jsonl`.
+
+Connecting over AX.25 to the mailbox callsign directly (`Q0XR-2`) enters the PMS without a callsign prompt, a password prompt or the `PMS` command: the caller is known from the AX.25 source callsign. It sends CR line ends, then:
+
+```
+[XR-505p-BFHM$]\r
+Welcome to Q0XR's PMS\r
+You have 0 new messages\r
+Please use the 'NH' command to set your 'home' BBS.\r
+\r
+[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r
+```
+
+There is no `ALIAS:CALL} Connected to PMS` node header when the mailbox answers directly on its own callsign, so `bbsCall` stays null for that connection until the connection stores its BBS callsign. The driver reads the mailbox prompt already reached by the transport, then sends `NP 0` and uses the same commands and replies as over telnet (`LM`, `RH n`, `K n`, `SP`, `SB`, `L< CALL`, `LC`, `LB`). The transport can send an optional command after connecting for a node prompt; only the direct callsign path above was recorded.
+
+`B` over AX.25 replies `  - Logged off\r` and the node closes the AX.25 link; there is no `Welcome back` prompt or second `B`. The driver reads the logged-off line, then closes the session and modem itself if still up.
+
+## 12. The test XRouter
 
 `test-bbs/xrouter/run.sh` starts `ghcr.io/packethacking/xrouter:505p-amd64` with a loopback-only config, node `Q0XR`, mailbox `Q0XR-2` at `.#42.GBR.EURO`, telnet on `127.0.0.1:18023`, passwords required from every address, users `Q0USR` (password `user`) and `Q0OTH` (`other`). XRouter refuses to start without a `LOCATOR` and at least one interface, hence the loopback port. `record-all.sh` records the scenarios in `fixtures/xrouter-local/`. `run.sh bbs` starts a second one set up as a full BBS (`PMSTYPE=4`) on `127.0.0.1:18024`, for the driver's full BBS scenarios. The `bbs-*.jsonl` recordings in `fixtures/xrouter-local/` come from #57; the alias ones used a third node with a sysop entry in `PASSWORD.SYS`, a command alias added with `@ password` then `CMD ADD BBS ...`, or an `APPL` block, not kept in the repo.

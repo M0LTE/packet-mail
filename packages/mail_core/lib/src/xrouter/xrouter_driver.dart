@@ -19,15 +19,37 @@ import 'xrouter_format.dart';
 class XRouterDriver implements MailDriver {
   XRouterDriver(
     Transport transport, {
-    this.timeout = const Duration(seconds: 30),
+    Duration timeout = const Duration(seconds: 30),
     DateTime Function()? clock,
-  })  : _session = LineSession(TelnetFilter(transport)),
-        _clock = clock ?? DateTime.now;
+  }) : this._(transport, radio: false, timeout: timeout, clock: clock ?? DateTime.now);
 
+  /// Talks to XRouter's mailbox over AX.25. Login is by callsign only, with
+  /// no password. The transport has already sent any post-connect command and
+  /// waited for the mailbox prompt.
+  XRouterDriver.radio(
+    Transport transport, {
+    Duration timeout = const Duration(seconds: 30),
+    DateTime Function()? clock,
+  }) : this._(transport, radio: true, timeout: timeout, clock: clock ?? DateTime.now);
+
+  XRouterDriver._(
+    Transport transport, {
+    required bool radio,
+    required this.timeout,
+    required DateTime Function() clock,
+  })  : _radio = radio,
+        _session = LineSession(radio ? transport : TelnetFilter(transport)),
+        // ignore: prefer_initializing_formals
+        _clock = clock;
+
+  final bool _radio;
   final Duration timeout;
   final LineSession _session;
   final DateTime Function() _clock;
   bool _inMailbox = false;
+
+  /// True when this driver talks over AX.25 rather than TCP.
+  bool get overRadio => _radio;
 
   /// What XRouter's mailbox can do. It takes no bulletin or message ID from
   /// a user (sending one ends the session), so it can't refuse a second copy.
@@ -69,36 +91,50 @@ class XRouterDriver implements MailDriver {
     if (!_callsignLogin.hasMatch(call)) {
       throw BbsError(BbsErrorKind.loginFailed, 'XRouter needs your callsign, without an SSID, as the login name.');
     }
-    // A LinBPQ telnet port opens with `user:` instead; its FBB port says nothing.
-    final String greeting;
-    try {
-      greeting = await _session.readUntil(RegExp('Callsign: |^user:'),
-          timeout: timeout < _greetingWait ? timeout : _greetingWait);
-    } on SessionTimeout {
-      throw BbsError(BbsErrorKind.wrongPort, _noCallsignPrompt);
-    }
-    if (greeting.endsWith('user:')) throw BbsError(BbsErrorKind.wrongPort, choseWronglyLinBpq);
-    await _session.sendLine(call);
-    // A password prompt, or the first line of the node's welcome when the
-    // node doesn't want one. A refused callsign closes the connection.
-    final String answer;
-    try {
-      answer = await _session.readUntil(RegExp(r'Password: |[^\r]\r'), timeout: timeout);
-    } on SessionClosed {
-      throw BbsError(BbsErrorKind.loginFailed, _refusedMessage);
-    }
-    if (answer.endsWith('Password: ')) await _session.sendSecretLine(_safeText(password));
-    // The node has no prompt and its welcome is free text, so PMS goes now.
-    // After a bad password the node has already hung up and never sees it.
-    await _session.sendLine('PMS');
     final String text;
-    try {
-      text = await _session.readUntil(_prompt, timeout: timeout);
-    } on SessionClosed catch (e) {
-      throw BbsError(BbsErrorKind.loginFailed, e.received.contains('Bad password') ? _refusedMessage : 'The node hung up.');
-    }
-    if (!text.contains('Connected to PMS')) {
-      throw BbsError(BbsErrorKind.protocol, "This node's PMS command doesn't lead to its mailbox.");
+    if (_radio) {
+      // AX.25 login is by callsign only. The transport has already sent an
+      // optional command and waited for the mailbox prompt.
+      try {
+        text = await _session.readUntil(_prompt, timeout: timeout);
+      } on SessionClosed {
+        throw BbsError(BbsErrorKind.loginFailed, _refusedMessage);
+      }
+      if (!text.contains('Connected to PMS') && !text.contains('Connected to BBS') && !text.contains('[XR-')) {
+        throw BbsError(BbsErrorKind.protocol, "This connection doesn't lead to an XRouter mailbox.");
+      }
+    } else {
+      // A LinBPQ telnet port opens with `user:` instead; its FBB port says nothing.
+      final String greeting;
+      try {
+        greeting = await _session.readUntil(RegExp('Callsign: |^user:'),
+            timeout: timeout < _greetingWait ? timeout : _greetingWait);
+      } on SessionTimeout {
+        throw BbsError(BbsErrorKind.wrongPort, _noCallsignPrompt);
+      }
+      if (greeting.endsWith('user:')) throw BbsError(BbsErrorKind.wrongPort, choseWronglyLinBpq);
+      await _session.sendLine(call);
+      // A password prompt, or the first line of the node's welcome when the
+      // node doesn't want one. A refused callsign closes the connection.
+      final String answer;
+      try {
+        answer = await _session.readUntil(RegExp(r'Password: |[^\r]\r'), timeout: timeout);
+      } on SessionClosed {
+        throw BbsError(BbsErrorKind.loginFailed, _refusedMessage);
+      }
+      if (answer.endsWith('Password: ')) await _session.sendSecretLine(_safeText(password));
+      // The node has no prompt and its welcome is free text, so PMS goes now.
+      // After a bad password the node has already hung up and never sees it.
+      await _session.sendLine('PMS');
+      try {
+        text = await _session.readUntil(_prompt, timeout: timeout);
+      } on SessionClosed catch (e) {
+        throw BbsError(
+            BbsErrorKind.loginFailed, e.received.contains('Bad password') ? _refusedMessage : 'The node hung up.');
+      }
+      if (!text.contains('Connected to PMS')) {
+        throw BbsError(BbsErrorKind.protocol, "This node's PMS command doesn't lead to its mailbox.");
+      }
     }
     _inMailbox = true;
     _call = call;
@@ -313,17 +349,22 @@ class XRouterDriver implements MailDriver {
     return null;
   }
 
-  /// `B` leaves the mailbox for the node, and `B` again leaves the node.
+  /// `B` leaves the mailbox for the node, and `B` again leaves the node. Over
+  /// AX.25 the node closes the link after `  - Logged off`.
   @override
   Future<void> disconnect() async {
     try {
       if (_inMailbox) {
         _inMailbox = false;
         await _session.sendLine('B');
-        // `  - Logged off`, then the node's `ALIAS:CALL} Welcome back`.
-        await _session.readUntil(RegExp(r'\} [^\r]*\r'), timeout: const Duration(seconds: 3));
-        await _session.sendLine('B');
-        await _session.readUntil('Goodbye', timeout: const Duration(seconds: 3));
+        if (_radio) {
+          await _session.readUntil(RegExp(r'Logged off|\} [^\r]*\r|Goodbye'), timeout: const Duration(seconds: 3));
+        } else {
+          // `  - Logged off`, then the node's `ALIAS:CALL} Welcome back`.
+          await _session.readUntil(RegExp(r'\} [^\r]*\r'), timeout: const Duration(seconds: 3));
+          await _session.sendLine('B');
+          await _session.readUntil('Goodbye', timeout: const Duration(seconds: 3));
+        }
       }
     } on Exception {
       // We are leaving anyway.

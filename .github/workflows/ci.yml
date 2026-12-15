@@ -167,6 +167,11 @@ jobs:
         run: dart test test/driver_live_test.dart
         env:
           PACKET_MAIL_TEST_BBS: '1'
+      - name: Radio driver scenarios against its KISS TCP port
+        working-directory: packages/mail_core
+        run: dart test test/radio_live_test.dart
+        env:
+          PACKET_MAIL_TEST_BBS: '1'
       - name: BBS log on failure
         if: failure()
         run: docker logs packet-mail-test-bbs

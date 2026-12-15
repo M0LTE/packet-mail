@@ -1,13 +1,15 @@
 # Test BBS
 
-A throwaway LinBPQ for recordings and end-to-end tests, using Tom's published image. Not on air: telnet only. Callsigns use the unallocated Q0 prefix; the passwords are the user names.
+A throwaway LinBPQ for recordings and end-to-end tests, using Tom's published image. Not on air: telnet and KISS over TCP. Callsigns use the unallocated Q0 prefix; the passwords are the user names.
 
 ```
-./run.sh        # starts it on 127.0.0.1, FBB port 18011, telnet 18010, web 18008
+./run.sh        # starts it on 127.0.0.1, FBB port 18011, telnet 18010, web 18008, KISS TCP 18100
 docker rm -f packet-mail-test-bbs
 ```
 
 Users: `sysop` (Q0SYS, SYSOP), `user` (Q0USR) and `other` (Q0OTH), normal users.
+
+Over AX.25, the BBS answers directly on `Q0TST-1` and at the node prompt on `Q0TST` with `BBS`. The radio tests connect through the KISS TCP port: `PACKET_MAIL_TEST_BBS=1 dart test test/radio_live_test.dart` in `packages/mail_core`, on a fresh BBS, with `RECORD_FIXTURES=1` to refresh the recordings in `test/fixtures/radio/`. LinBPQ's KISS TCP port needs a moment to accept another client after one closes, so that test waits briefly between scenarios.
 
 `./record-all.sh` records the standard scenario (new users, personal and bulletin send, cancel, read, kill, White Pages, telnet port) into `packages/mail_core/test/fixtures/bpq-local/`. Start a fresh BBS first: message numbers depend on it.
 

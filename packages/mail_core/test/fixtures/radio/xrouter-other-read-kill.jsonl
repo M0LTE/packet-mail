@@ -1,0 +1,23 @@
+# Recorded 2026-12-15 against XRouter 505p over AX.25 (KISS TCP bridge); do not edit.
+{"t":0.0,"dir":"rx","data":"[XR-505p-BFHM$]\r"}
+{"t":0.0,"dir":"rx","data":"Welcome to Q0XR's PMS\rYou have 1 new message \rPlease use the 'NH' command to set your 'home' BBS.\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.0,"dir":"tx","data":"NP 0\r"}
+{"t":0.05,"dir":"rx","data":"Pagination is OFF\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.051,"dir":"tx","data":"LC\r"}
+{"t":0.102,"dir":"rx","data":"Bulletin Categories matching '*':\r\r ALL    1  \r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.102,"dir":"tx","data":"LB 1\r"}
+{"t":0.154,"dir":"rx","data":" Msg# TS Rcvd  Size  To      At     From   Subject\r    2 B$ 20:56  293  ALL    @GBR    Q0USR  Radio bulletin\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.155,"dir":"tx","data":"LM\r"}
+{"t":0.204,"dir":"rx","data":" Msg# TS Rcvd  Size  To      At     From   Subject\r    1 PN 20:56  291  Q0OTH          Q0USR  Hello over radio\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.205,"dir":"tx","data":"RH 1\r"}
+{"t":0.255,"dir":"rx","data":"Msg#: 1  Type: PN  Size: 291\rRcvd: 15/12/26 at 20:56   Created: 15/12/26 at 20:56Z\rFrom: Q0USR\rTo:   Q0OTH\rMID:  B21A968010XR\rSubj: Hello over radio\r\rR:261215/2056Z @:Q0XR.#42.GBR.EURO [] #:1 XrLin505p\rDate: Tue, 15 Dec 2026 20:56:08 +0000\rFrom: q0usr@q0xr"}
+{"t":0.255,"dir":"rx","data":".#42.gbr.euro <q0usr@q0xr-2.#42.gbr.euro>\rTo: q0oth\rSubject: Hello over radio\rMessage-ID: <B21A968010XR>\r\rLine one\rLine two\r\r[ end of message 1 ]\r\r[1] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.258,"dir":"tx","data":"K 1\r"}
+{"t":0.309,"dir":"rx","data":"Msg 1 deleted\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.309,"dir":"tx","data":"LB 99999\r"}
+{"t":0.357,"dir":"rx","data":" Msg# TS Rcvd  Size  To      At     From   Subject\r    2 B$ 20:56  293  ALL    @GBR    Q0USR  Radio bulletin\r\r[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.358,"dir":"tx","data":"RH 2\r"}
+{"t":0.408,"dir":"rx","data":"Msg#: 2  Type: B$  Size: 293\rRcvd: 15/12/26 at 20:56   Created: 15/12/26 at 20:56Z\rFrom: Q0USR\rTo:   ALL @ GBR\rBID:  B21A968020XR\rSubj: Radio bulletin\r\rR:261215/2056Z @:Q0XR.#42.GBR.EURO [] #:2 XrLin505p\rDate: Tue, 15 Dec 2026 20:56:08 +0000\rFrom: q0usr@q0"}
+{"t":0.408,"dir":"rx","data":"xr.#42.gbr.euro <q0usr@q0xr-2.#42.gbr.euro>\rTo: all@gbr\rSubject: Radio bulletin\rMessage-ID: <B21A968020XR>\r\rRadio bulletin body.\r\r[ end of message 2 ]\r\r[2] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r"}
+{"t":0.409,"dir":"tx","data":"B\r"}
+{"t":0.419,"dir":"rx","data":"  - Logged off\r"}
