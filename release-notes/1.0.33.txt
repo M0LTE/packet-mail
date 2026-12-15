@@ -1,0 +1,4 @@
+- Mail over packet radio, no internet needed. Add a Radio connection under Connections.
+- Links: a TIDRADIO TD-BL-1 Bluetooth adapter on a radio running PACKET/P, a Bluetooth KISS TNC, or a KISS TNC on your network such as Dire Wolf or LinBPQ.
+- Over radio, messages are listed first and each one downloads when you open it, to save airtime.
+- Bluetooth is used only to talk to your radio adapter.
