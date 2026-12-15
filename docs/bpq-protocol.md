@@ -530,3 +530,54 @@ Recorded 2026-10-28 with `test-bbs/record-all.sh` against Tom's `m0lte/linbpq:6.
 - **Bulletin to an area with no forwarding** adds `@BBS specified, but no forwarding info is available - msg may not be delivered\r` after the confirmation.
 - **Read output** ends with a blank line or two, then `[End of Message #N from CALL]\r`, then the prompt. Locally written messages have no `R:` lines.
 - **Telnet port** differs only at the start: telnet negotiation bytes (IAC WILL SUPPRESS-GO-AHEAD, IAC WILL ECHO), `user:` and `password:` prompts with no line end, `\r\nConnected to Q0TST's Telnet Server\r\n\r\n`, and CRLF line ends throughout. The FBB port uses CR only. The prompts (`LOGINPROMPT`, `PASSWORDPROMPT`) and the greeting (`CTEXT`) are the sysop's to change; a field report showed `username:`. The driver takes any short last line ending in a colon as a prompt, and after the password treats either prompt coming back as a refusal and anything else as the greeting. Covered by hand-made replays, not recordings.
+
+## 19. Over AX.25
+
+Recorded 2026-12-15 against the local test LinBPQ (`test-bbs/`, LinBPQ 6.0.26.1) through its KISS-over-TCP port. The test BBS has `APPLICATION 1,BBS,,Q0TST-1,BBS,200`, so the BBS answers directly on `Q0TST-1` and at the node prompt on `Q0TST` as `BBS`. The recordings are in `packages/mail_core/test/fixtures/radio/` (`user-send.jsonl`, `other-read-kill.jsonl` and `node-command.jsonl`).
+
+Login over AX.25 is by callsign, with no user name or password. The client connects from the identity's callsign to the BBS callsign (with optional SSID, for example `Q0TST-1`), through a path of 0 to 8 digipeaters. There is no telnet negotiation and LinBPQ sends CR line ends, as on the FBB port.
+
+### 19.1 Connecting to the BBS callsign directly
+
+Connecting to the BBS callsign `Q0TST-1` as a new user `Q0RAD` gives:
+
+```
+[BPQ-6.0.26.1-B2FWIHJM$]\r
+Please enter your Name\r
+>\r
+```
+
+The BBS does not print the node's `ALIAS:CALL} Connected to BBS` banner when it answers directly on its own callsign. The driver answers the name prompt with the identity's name, then receives the usual welcome, the home BBS nudge and the standard prompt:
+
+```
+Hello Radio User. Latest Message is 1, Last listed is -19\r
+Please enter your Home BBS using the Home command.\r
+You may also enter your QTH and ZIP/Postcode using qth and zip commands.\r
+de Q0TST>\r
+```
+
+An existing user gets the SID, welcome and prompt without the name prompt. From there every command and reply is the same as over the FBB port: `LM`, `LB`, `R n`, `SP`, `SB`, `K n`, `B`, paging and escaping included, all with CR line ends.
+
+### 19.2 Connecting to a node callsign with a command
+
+LinBPQ's node callsign (here `Q0TST`) starts at node command level and sends nothing until spoken to. The connection can store one optional command, for example `BBS`, which the transport sends as `<command>\r` after the AX.25 connection is up and before the driver logs in. For `BBS\r` the node replies:
+
+```
+TEST:Q0TST} Connected to BBS\r
+[BPQ-6.0.26.1-B2FWIHJM$]\r
+Hello Radio User. Latest Message is 4, Last listed is -19\r
+...\r
+de Q0TST>\r
+```
+
+The command is one short alphanumeric word (1 to 12 letters or digits), chosen by the user. The transport waits for the BBS prompt (`>` at the end of a CR-terminated line) before handing the byte stream to the driver, so neither the node banner nor the SID is taken for a command reply. When no command is set, the client connects to the BBS callsign directly.
+
+### 19.3 Leaving
+
+`B` behaves as on the FBB port: the BBS sends its sign-off if configured, then the node closes the AX.25 session instead of printing `Disconnected from Node - Telnet Session kept`. The client closes the session itself if it is still up and closes the modem. The recording shows the peer close (`close`) after `B`.
+
+### 19.4 What the driver does over radio
+
+- `BpqDriver.radio` skips the username and password exchange and reads the greeting from the transport, handling the SID, a first-time name prompt, welcome, paging left paused and the `de CALL>` prompt exactly as on the FBB port.
+- `Ax25Transport` builds an `Ax25Station` from the injected `modem_host` modem and the identity callsign, connects to the BBS callsign through the digipeater path, sends the optional command, waits for the BBS prompt, carries bytes both ways, and disconnects and closes the station on close.
+- Over radio, sync lists headers only. Opening a personal message or bulletin downloads its body; subscribed bulletins are not downloaded at sync. See `docs/plan.md` Sync rules.

@@ -434,6 +434,84 @@ class $ConnectionsTable extends Connections
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _linkKindMeta = const VerificationMeta(
+    'linkKind',
+  );
+  @override
+  late final GeneratedColumn<String> linkKind = GeneratedColumn<String>(
+    'link_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('tcp'),
+  );
+  static const VerificationMeta _bleDeviceIdMeta = const VerificationMeta(
+    'bleDeviceId',
+  );
+  @override
+  late final GeneratedColumn<String> bleDeviceId = GeneratedColumn<String>(
+    'ble_device_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kissHostMeta = const VerificationMeta(
+    'kissHost',
+  );
+  @override
+  late final GeneratedColumn<String> kissHost = GeneratedColumn<String>(
+    'kiss_host',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _kissPortMeta = const VerificationMeta(
+    'kissPort',
+  );
+  @override
+  late final GeneratedColumn<int> kissPort = GeneratedColumn<int>(
+    'kiss_port',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bbsCallsignMeta = const VerificationMeta(
+    'bbsCallsign',
+  );
+  @override
+  late final GeneratedColumn<String> bbsCallsign = GeneratedColumn<String>(
+    'bbs_callsign',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _digipeatersMeta = const VerificationMeta(
+    'digipeaters',
+  );
+  @override
+  late final GeneratedColumn<String> digipeaters = GeneratedColumn<String>(
+    'digipeaters',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _connectCommandMeta = const VerificationMeta(
+    'connectCommand',
+  );
+  @override
+  late final GeneratedColumn<String> connectCommand = GeneratedColumn<String>(
+    'connect_command',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -447,6 +525,13 @@ class $ConnectionsTable extends Connections
     startsBbs,
     lastVia,
     bbsCall,
+    linkKind,
+    bleDeviceId,
+    kissHost,
+    kissPort,
+    bbsCallsign,
+    digipeaters,
+    connectCommand,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -540,6 +625,60 @@ class $ConnectionsTable extends Connections
         bbsCall.isAcceptableOrUnknown(data['bbs_call']!, _bbsCallMeta),
       );
     }
+    if (data.containsKey('link_kind')) {
+      context.handle(
+        _linkKindMeta,
+        linkKind.isAcceptableOrUnknown(data['link_kind']!, _linkKindMeta),
+      );
+    }
+    if (data.containsKey('ble_device_id')) {
+      context.handle(
+        _bleDeviceIdMeta,
+        bleDeviceId.isAcceptableOrUnknown(
+          data['ble_device_id']!,
+          _bleDeviceIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('kiss_host')) {
+      context.handle(
+        _kissHostMeta,
+        kissHost.isAcceptableOrUnknown(data['kiss_host']!, _kissHostMeta),
+      );
+    }
+    if (data.containsKey('kiss_port')) {
+      context.handle(
+        _kissPortMeta,
+        kissPort.isAcceptableOrUnknown(data['kiss_port']!, _kissPortMeta),
+      );
+    }
+    if (data.containsKey('bbs_callsign')) {
+      context.handle(
+        _bbsCallsignMeta,
+        bbsCallsign.isAcceptableOrUnknown(
+          data['bbs_callsign']!,
+          _bbsCallsignMeta,
+        ),
+      );
+    }
+    if (data.containsKey('digipeaters')) {
+      context.handle(
+        _digipeatersMeta,
+        digipeaters.isAcceptableOrUnknown(
+          data['digipeaters']!,
+          _digipeatersMeta,
+        ),
+      );
+    }
+    if (data.containsKey('connect_command')) {
+      context.handle(
+        _connectCommandMeta,
+        connectCommand.isAcceptableOrUnknown(
+          data['connect_command']!,
+          _connectCommandMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -593,6 +732,34 @@ class $ConnectionsTable extends Connections
         DriftSqlType.string,
         data['${effectivePrefix}bbs_call'],
       ),
+      linkKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}link_kind'],
+      )!,
+      bleDeviceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ble_device_id'],
+      ),
+      kissHost: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kiss_host'],
+      ),
+      kissPort: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}kiss_port'],
+      ),
+      bbsCallsign: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bbs_callsign'],
+      ),
+      digipeaters: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}digipeaters'],
+      ),
+      connectCommand: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}connect_command'],
+      ),
     );
   }
 
@@ -632,6 +799,26 @@ class Connection extends DataClass implements Insertable<Connection> {
   /// The BBS's own callsign, as it said at the last login; null until then,
   /// and again after the addresses, login or BBS type change.
   final String? bbsCall;
+
+  /// 'tcp' (as before), or a radio link: 'tdbl1', 'bleKiss' or 'kissTcp'.
+  final String linkKind;
+
+  /// For the BLE radio links: the device id to connect to, if chosen.
+  final String? bleDeviceId;
+
+  /// For the kissTcp radio link: the KISS TCP host and port.
+  final String? kissHost;
+  final int? kissPort;
+
+  /// Radio only: the BBS callsign and SSID to connect to, e.g. GB7RDG-1.
+  final String? bbsCallsign;
+
+  /// Radio only: up to 8 digipeaters, space separated, in path order.
+  final String? digipeaters;
+
+  /// Radio only: an optional one-word command sent after connecting, for a
+  /// BBS behind a node prompt (for example BBS).
+  final String? connectCommand;
   const Connection({
     required this.id,
     required this.name,
@@ -644,6 +831,13 @@ class Connection extends DataClass implements Insertable<Connection> {
     this.startsBbs,
     this.lastVia,
     this.bbsCall,
+    required this.linkKind,
+    this.bleDeviceId,
+    this.kissHost,
+    this.kissPort,
+    this.bbsCallsign,
+    this.digipeaters,
+    this.connectCommand,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -668,6 +862,25 @@ class Connection extends DataClass implements Insertable<Connection> {
     }
     if (!nullToAbsent || bbsCall != null) {
       map['bbs_call'] = Variable<String>(bbsCall);
+    }
+    map['link_kind'] = Variable<String>(linkKind);
+    if (!nullToAbsent || bleDeviceId != null) {
+      map['ble_device_id'] = Variable<String>(bleDeviceId);
+    }
+    if (!nullToAbsent || kissHost != null) {
+      map['kiss_host'] = Variable<String>(kissHost);
+    }
+    if (!nullToAbsent || kissPort != null) {
+      map['kiss_port'] = Variable<int>(kissPort);
+    }
+    if (!nullToAbsent || bbsCallsign != null) {
+      map['bbs_callsign'] = Variable<String>(bbsCallsign);
+    }
+    if (!nullToAbsent || digipeaters != null) {
+      map['digipeaters'] = Variable<String>(digipeaters);
+    }
+    if (!nullToAbsent || connectCommand != null) {
+      map['connect_command'] = Variable<String>(connectCommand);
     }
     return map;
   }
@@ -695,6 +908,25 @@ class Connection extends DataClass implements Insertable<Connection> {
       bbsCall: bbsCall == null && nullToAbsent
           ? const Value.absent()
           : Value(bbsCall),
+      linkKind: Value(linkKind),
+      bleDeviceId: bleDeviceId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bleDeviceId),
+      kissHost: kissHost == null && nullToAbsent
+          ? const Value.absent()
+          : Value(kissHost),
+      kissPort: kissPort == null && nullToAbsent
+          ? const Value.absent()
+          : Value(kissPort),
+      bbsCallsign: bbsCallsign == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bbsCallsign),
+      digipeaters: digipeaters == null && nullToAbsent
+          ? const Value.absent()
+          : Value(digipeaters),
+      connectCommand: connectCommand == null && nullToAbsent
+          ? const Value.absent()
+          : Value(connectCommand),
     );
   }
 
@@ -715,6 +947,13 @@ class Connection extends DataClass implements Insertable<Connection> {
       startsBbs: serializer.fromJson<bool?>(json['startsBbs']),
       lastVia: serializer.fromJson<String?>(json['lastVia']),
       bbsCall: serializer.fromJson<String?>(json['bbsCall']),
+      linkKind: serializer.fromJson<String>(json['linkKind']),
+      bleDeviceId: serializer.fromJson<String?>(json['bleDeviceId']),
+      kissHost: serializer.fromJson<String?>(json['kissHost']),
+      kissPort: serializer.fromJson<int?>(json['kissPort']),
+      bbsCallsign: serializer.fromJson<String?>(json['bbsCallsign']),
+      digipeaters: serializer.fromJson<String?>(json['digipeaters']),
+      connectCommand: serializer.fromJson<String?>(json['connectCommand']),
     );
   }
   @override
@@ -732,6 +971,13 @@ class Connection extends DataClass implements Insertable<Connection> {
       'startsBbs': serializer.toJson<bool?>(startsBbs),
       'lastVia': serializer.toJson<String?>(lastVia),
       'bbsCall': serializer.toJson<String?>(bbsCall),
+      'linkKind': serializer.toJson<String>(linkKind),
+      'bleDeviceId': serializer.toJson<String?>(bleDeviceId),
+      'kissHost': serializer.toJson<String?>(kissHost),
+      'kissPort': serializer.toJson<int?>(kissPort),
+      'bbsCallsign': serializer.toJson<String?>(bbsCallsign),
+      'digipeaters': serializer.toJson<String?>(digipeaters),
+      'connectCommand': serializer.toJson<String?>(connectCommand),
     };
   }
 
@@ -747,6 +993,13 @@ class Connection extends DataClass implements Insertable<Connection> {
     Value<bool?> startsBbs = const Value.absent(),
     Value<String?> lastVia = const Value.absent(),
     Value<String?> bbsCall = const Value.absent(),
+    String? linkKind,
+    Value<String?> bleDeviceId = const Value.absent(),
+    Value<String?> kissHost = const Value.absent(),
+    Value<int?> kissPort = const Value.absent(),
+    Value<String?> bbsCallsign = const Value.absent(),
+    Value<String?> digipeaters = const Value.absent(),
+    Value<String?> connectCommand = const Value.absent(),
   }) => Connection(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -761,6 +1014,15 @@ class Connection extends DataClass implements Insertable<Connection> {
     startsBbs: startsBbs.present ? startsBbs.value : this.startsBbs,
     lastVia: lastVia.present ? lastVia.value : this.lastVia,
     bbsCall: bbsCall.present ? bbsCall.value : this.bbsCall,
+    linkKind: linkKind ?? this.linkKind,
+    bleDeviceId: bleDeviceId.present ? bleDeviceId.value : this.bleDeviceId,
+    kissHost: kissHost.present ? kissHost.value : this.kissHost,
+    kissPort: kissPort.present ? kissPort.value : this.kissPort,
+    bbsCallsign: bbsCallsign.present ? bbsCallsign.value : this.bbsCallsign,
+    digipeaters: digipeaters.present ? digipeaters.value : this.digipeaters,
+    connectCommand: connectCommand.present
+        ? connectCommand.value
+        : this.connectCommand,
   );
   Connection copyWithCompanion(ConnectionsCompanion data) {
     return Connection(
@@ -781,6 +1043,21 @@ class Connection extends DataClass implements Insertable<Connection> {
       startsBbs: data.startsBbs.present ? data.startsBbs.value : this.startsBbs,
       lastVia: data.lastVia.present ? data.lastVia.value : this.lastVia,
       bbsCall: data.bbsCall.present ? data.bbsCall.value : this.bbsCall,
+      linkKind: data.linkKind.present ? data.linkKind.value : this.linkKind,
+      bleDeviceId: data.bleDeviceId.present
+          ? data.bleDeviceId.value
+          : this.bleDeviceId,
+      kissHost: data.kissHost.present ? data.kissHost.value : this.kissHost,
+      kissPort: data.kissPort.present ? data.kissPort.value : this.kissPort,
+      bbsCallsign: data.bbsCallsign.present
+          ? data.bbsCallsign.value
+          : this.bbsCallsign,
+      digipeaters: data.digipeaters.present
+          ? data.digipeaters.value
+          : this.digipeaters,
+      connectCommand: data.connectCommand.present
+          ? data.connectCommand.value
+          : this.connectCommand,
     );
   }
 
@@ -797,7 +1074,14 @@ class Connection extends DataClass implements Insertable<Connection> {
           ..write('lastSyncResult: $lastSyncResult, ')
           ..write('startsBbs: $startsBbs, ')
           ..write('lastVia: $lastVia, ')
-          ..write('bbsCall: $bbsCall')
+          ..write('bbsCall: $bbsCall, ')
+          ..write('linkKind: $linkKind, ')
+          ..write('bleDeviceId: $bleDeviceId, ')
+          ..write('kissHost: $kissHost, ')
+          ..write('kissPort: $kissPort, ')
+          ..write('bbsCallsign: $bbsCallsign, ')
+          ..write('digipeaters: $digipeaters, ')
+          ..write('connectCommand: $connectCommand')
           ..write(')'))
         .toString();
   }
@@ -815,6 +1099,13 @@ class Connection extends DataClass implements Insertable<Connection> {
     startsBbs,
     lastVia,
     bbsCall,
+    linkKind,
+    bleDeviceId,
+    kissHost,
+    kissPort,
+    bbsCallsign,
+    digipeaters,
+    connectCommand,
   );
   @override
   bool operator ==(Object other) =>
@@ -830,7 +1121,14 @@ class Connection extends DataClass implements Insertable<Connection> {
           other.lastSyncResult == this.lastSyncResult &&
           other.startsBbs == this.startsBbs &&
           other.lastVia == this.lastVia &&
-          other.bbsCall == this.bbsCall);
+          other.bbsCall == this.bbsCall &&
+          other.linkKind == this.linkKind &&
+          other.bleDeviceId == this.bleDeviceId &&
+          other.kissHost == this.kissHost &&
+          other.kissPort == this.kissPort &&
+          other.bbsCallsign == this.bbsCallsign &&
+          other.digipeaters == this.digipeaters &&
+          other.connectCommand == this.connectCommand);
 }
 
 class ConnectionsCompanion extends UpdateCompanion<Connection> {
@@ -845,6 +1143,13 @@ class ConnectionsCompanion extends UpdateCompanion<Connection> {
   final Value<bool?> startsBbs;
   final Value<String?> lastVia;
   final Value<String?> bbsCall;
+  final Value<String> linkKind;
+  final Value<String?> bleDeviceId;
+  final Value<String?> kissHost;
+  final Value<int?> kissPort;
+  final Value<String?> bbsCallsign;
+  final Value<String?> digipeaters;
+  final Value<String?> connectCommand;
   const ConnectionsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -857,6 +1162,13 @@ class ConnectionsCompanion extends UpdateCompanion<Connection> {
     this.startsBbs = const Value.absent(),
     this.lastVia = const Value.absent(),
     this.bbsCall = const Value.absent(),
+    this.linkKind = const Value.absent(),
+    this.bleDeviceId = const Value.absent(),
+    this.kissHost = const Value.absent(),
+    this.kissPort = const Value.absent(),
+    this.bbsCallsign = const Value.absent(),
+    this.digipeaters = const Value.absent(),
+    this.connectCommand = const Value.absent(),
   });
   ConnectionsCompanion.insert({
     this.id = const Value.absent(),
@@ -870,6 +1182,13 @@ class ConnectionsCompanion extends UpdateCompanion<Connection> {
     this.startsBbs = const Value.absent(),
     this.lastVia = const Value.absent(),
     this.bbsCall = const Value.absent(),
+    this.linkKind = const Value.absent(),
+    this.bleDeviceId = const Value.absent(),
+    this.kissHost = const Value.absent(),
+    this.kissPort = const Value.absent(),
+    this.bbsCallsign = const Value.absent(),
+    this.digipeaters = const Value.absent(),
+    this.connectCommand = const Value.absent(),
   }) : name = Value(name),
        bbsType = Value(bbsType),
        portKind = Value(portKind),
@@ -886,6 +1205,13 @@ class ConnectionsCompanion extends UpdateCompanion<Connection> {
     Expression<bool>? startsBbs,
     Expression<String>? lastVia,
     Expression<String>? bbsCall,
+    Expression<String>? linkKind,
+    Expression<String>? bleDeviceId,
+    Expression<String>? kissHost,
+    Expression<int>? kissPort,
+    Expression<String>? bbsCallsign,
+    Expression<String>? digipeaters,
+    Expression<String>? connectCommand,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -899,6 +1225,13 @@ class ConnectionsCompanion extends UpdateCompanion<Connection> {
       if (startsBbs != null) 'starts_bbs': startsBbs,
       if (lastVia != null) 'last_via': lastVia,
       if (bbsCall != null) 'bbs_call': bbsCall,
+      if (linkKind != null) 'link_kind': linkKind,
+      if (bleDeviceId != null) 'ble_device_id': bleDeviceId,
+      if (kissHost != null) 'kiss_host': kissHost,
+      if (kissPort != null) 'kiss_port': kissPort,
+      if (bbsCallsign != null) 'bbs_callsign': bbsCallsign,
+      if (digipeaters != null) 'digipeaters': digipeaters,
+      if (connectCommand != null) 'connect_command': connectCommand,
     });
   }
 
@@ -914,6 +1247,13 @@ class ConnectionsCompanion extends UpdateCompanion<Connection> {
     Value<bool?>? startsBbs,
     Value<String?>? lastVia,
     Value<String?>? bbsCall,
+    Value<String>? linkKind,
+    Value<String?>? bleDeviceId,
+    Value<String?>? kissHost,
+    Value<int?>? kissPort,
+    Value<String?>? bbsCallsign,
+    Value<String?>? digipeaters,
+    Value<String?>? connectCommand,
   }) {
     return ConnectionsCompanion(
       id: id ?? this.id,
@@ -927,6 +1267,13 @@ class ConnectionsCompanion extends UpdateCompanion<Connection> {
       startsBbs: startsBbs ?? this.startsBbs,
       lastVia: lastVia ?? this.lastVia,
       bbsCall: bbsCall ?? this.bbsCall,
+      linkKind: linkKind ?? this.linkKind,
+      bleDeviceId: bleDeviceId ?? this.bleDeviceId,
+      kissHost: kissHost ?? this.kissHost,
+      kissPort: kissPort ?? this.kissPort,
+      bbsCallsign: bbsCallsign ?? this.bbsCallsign,
+      digipeaters: digipeaters ?? this.digipeaters,
+      connectCommand: connectCommand ?? this.connectCommand,
     );
   }
 
@@ -966,6 +1313,27 @@ class ConnectionsCompanion extends UpdateCompanion<Connection> {
     if (bbsCall.present) {
       map['bbs_call'] = Variable<String>(bbsCall.value);
     }
+    if (linkKind.present) {
+      map['link_kind'] = Variable<String>(linkKind.value);
+    }
+    if (bleDeviceId.present) {
+      map['ble_device_id'] = Variable<String>(bleDeviceId.value);
+    }
+    if (kissHost.present) {
+      map['kiss_host'] = Variable<String>(kissHost.value);
+    }
+    if (kissPort.present) {
+      map['kiss_port'] = Variable<int>(kissPort.value);
+    }
+    if (bbsCallsign.present) {
+      map['bbs_callsign'] = Variable<String>(bbsCallsign.value);
+    }
+    if (digipeaters.present) {
+      map['digipeaters'] = Variable<String>(digipeaters.value);
+    }
+    if (connectCommand.present) {
+      map['connect_command'] = Variable<String>(connectCommand.value);
+    }
     return map;
   }
 
@@ -982,7 +1350,14 @@ class ConnectionsCompanion extends UpdateCompanion<Connection> {
           ..write('lastSyncResult: $lastSyncResult, ')
           ..write('startsBbs: $startsBbs, ')
           ..write('lastVia: $lastVia, ')
-          ..write('bbsCall: $bbsCall')
+          ..write('bbsCall: $bbsCall, ')
+          ..write('linkKind: $linkKind, ')
+          ..write('bleDeviceId: $bleDeviceId, ')
+          ..write('kissHost: $kissHost, ')
+          ..write('kissPort: $kissPort, ')
+          ..write('bbsCallsign: $bbsCallsign, ')
+          ..write('digipeaters: $digipeaters, ')
+          ..write('connectCommand: $connectCommand')
           ..write(')'))
         .toString();
   }
@@ -5319,6 +5694,13 @@ typedef $$ConnectionsTableCreateCompanionBuilder =
       Value<bool?> startsBbs,
       Value<String?> lastVia,
       Value<String?> bbsCall,
+      Value<String> linkKind,
+      Value<String?> bleDeviceId,
+      Value<String?> kissHost,
+      Value<int?> kissPort,
+      Value<String?> bbsCallsign,
+      Value<String?> digipeaters,
+      Value<String?> connectCommand,
     });
 typedef $$ConnectionsTableUpdateCompanionBuilder =
     ConnectionsCompanion Function({
@@ -5333,6 +5715,13 @@ typedef $$ConnectionsTableUpdateCompanionBuilder =
       Value<bool?> startsBbs,
       Value<String?> lastVia,
       Value<String?> bbsCall,
+      Value<String> linkKind,
+      Value<String?> bleDeviceId,
+      Value<String?> kissHost,
+      Value<int?> kissPort,
+      Value<String?> bbsCallsign,
+      Value<String?> digipeaters,
+      Value<String?> connectCommand,
     });
 
 final class $$ConnectionsTableReferences
@@ -5477,6 +5866,41 @@ class $$ConnectionsTableFilterComposer
 
   ColumnFilters<String> get bbsCall => $composableBuilder(
     column: $table.bbsCall,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkKind => $composableBuilder(
+    column: $table.linkKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bleDeviceId => $composableBuilder(
+    column: $table.bleDeviceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kissHost => $composableBuilder(
+    column: $table.kissHost,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get kissPort => $composableBuilder(
+    column: $table.kissPort,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bbsCallsign => $composableBuilder(
+    column: $table.bbsCallsign,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get digipeaters => $composableBuilder(
+    column: $table.digipeaters,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get connectCommand => $composableBuilder(
+    column: $table.connectCommand,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5644,6 +6068,41 @@ class $$ConnectionsTableOrderingComposer
     column: $table.bbsCall,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get linkKind => $composableBuilder(
+    column: $table.linkKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bleDeviceId => $composableBuilder(
+    column: $table.bleDeviceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kissHost => $composableBuilder(
+    column: $table.kissHost,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get kissPort => $composableBuilder(
+    column: $table.kissPort,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bbsCallsign => $composableBuilder(
+    column: $table.bbsCallsign,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get digipeaters => $composableBuilder(
+    column: $table.digipeaters,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get connectCommand => $composableBuilder(
+    column: $table.connectCommand,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ConnectionsTableAnnotationComposer
@@ -5693,6 +6152,35 @@ class $$ConnectionsTableAnnotationComposer
 
   GeneratedColumn<String> get bbsCall =>
       $composableBuilder(column: $table.bbsCall, builder: (column) => column);
+
+  GeneratedColumn<String> get linkKind =>
+      $composableBuilder(column: $table.linkKind, builder: (column) => column);
+
+  GeneratedColumn<String> get bleDeviceId => $composableBuilder(
+    column: $table.bleDeviceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get kissHost =>
+      $composableBuilder(column: $table.kissHost, builder: (column) => column);
+
+  GeneratedColumn<int> get kissPort =>
+      $composableBuilder(column: $table.kissPort, builder: (column) => column);
+
+  GeneratedColumn<String> get bbsCallsign => $composableBuilder(
+    column: $table.bbsCallsign,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get digipeaters => $composableBuilder(
+    column: $table.digipeaters,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get connectCommand => $composableBuilder(
+    column: $table.connectCommand,
+    builder: (column) => column,
+  );
 
   Expression<T> connectionAddressesRefs<T extends Object>(
     Expression<T> Function($$ConnectionAddressesTableAnnotationComposer a) f,
@@ -5840,6 +6328,13 @@ class $$ConnectionsTableTableManager
                 Value<bool?> startsBbs = const Value.absent(),
                 Value<String?> lastVia = const Value.absent(),
                 Value<String?> bbsCall = const Value.absent(),
+                Value<String> linkKind = const Value.absent(),
+                Value<String?> bleDeviceId = const Value.absent(),
+                Value<String?> kissHost = const Value.absent(),
+                Value<int?> kissPort = const Value.absent(),
+                Value<String?> bbsCallsign = const Value.absent(),
+                Value<String?> digipeaters = const Value.absent(),
+                Value<String?> connectCommand = const Value.absent(),
               }) => ConnectionsCompanion(
                 id: id,
                 name: name,
@@ -5852,6 +6347,13 @@ class $$ConnectionsTableTableManager
                 startsBbs: startsBbs,
                 lastVia: lastVia,
                 bbsCall: bbsCall,
+                linkKind: linkKind,
+                bleDeviceId: bleDeviceId,
+                kissHost: kissHost,
+                kissPort: kissPort,
+                bbsCallsign: bbsCallsign,
+                digipeaters: digipeaters,
+                connectCommand: connectCommand,
               ),
           createCompanionCallback:
               ({
@@ -5866,6 +6368,13 @@ class $$ConnectionsTableTableManager
                 Value<bool?> startsBbs = const Value.absent(),
                 Value<String?> lastVia = const Value.absent(),
                 Value<String?> bbsCall = const Value.absent(),
+                Value<String> linkKind = const Value.absent(),
+                Value<String?> bleDeviceId = const Value.absent(),
+                Value<String?> kissHost = const Value.absent(),
+                Value<int?> kissPort = const Value.absent(),
+                Value<String?> bbsCallsign = const Value.absent(),
+                Value<String?> digipeaters = const Value.absent(),
+                Value<String?> connectCommand = const Value.absent(),
               }) => ConnectionsCompanion.insert(
                 id: id,
                 name: name,
@@ -5878,6 +6387,13 @@ class $$ConnectionsTableTableManager
                 startsBbs: startsBbs,
                 lastVia: lastVia,
                 bbsCall: bbsCall,
+                linkKind: linkKind,
+                bleDeviceId: bleDeviceId,
+                kissHost: kissHost,
+                kissPort: kissPort,
+                bbsCallsign: bbsCallsign,
+                digipeaters: digipeaters,
+                connectCommand: connectCommand,
               ),
           withReferenceMapper: (p0) => p0
               .map(

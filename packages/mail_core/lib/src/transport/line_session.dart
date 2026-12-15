@@ -53,6 +53,11 @@ class LineSession {
         _buffer.write(latin1.decode(d));
         _wake();
       },
+      onError: (Object error, StackTrace _) {
+        _error ??= error;
+        _closed = true;
+        _wake();
+      },
       onDone: () {
         _closed = true;
         _wake();
@@ -64,6 +69,7 @@ class LineSession {
   late final StreamSubscription<List<int>> _sub;
   final _buffer = StringBuffer();
   bool _closed = false;
+  Object? _error;
   Completer<void>? _waiter;
 
   void _wake() {
@@ -106,7 +112,11 @@ class LineSession {
         return keepCodes ? raw.substring(0, end) : clean.substring(0, match.end);
       }
       if (abortOn != null && abortOn.allMatches(clean).isNotEmpty) throw SessionInterrupted(clean);
-      if (_closed) throw SessionClosed(clean);
+      if (_closed) {
+        final error = _error;
+        if (error != null) throw error;
+        throw SessionClosed(clean);
+      }
       final remaining = deadline.difference(clock.now());
       if (remaining <= Duration.zero) throw SessionTimeout(pattern, clean);
       final w = _waiter = Completer<void>();
@@ -124,7 +134,12 @@ class LineSession {
     final deadline = clock.now().add(timeout);
     while (pattern.allMatches(pending).isEmpty) {
       final remaining = deadline.difference(clock.now());
-      if (_closed || remaining <= Duration.zero) return false;
+      if (_closed) {
+        final error = _error;
+        if (error != null) throw error;
+        return false;
+      }
+      if (remaining <= Duration.zero) return false;
       final w = _waiter = Completer<void>();
       try {
         await w.future.timeout(remaining);

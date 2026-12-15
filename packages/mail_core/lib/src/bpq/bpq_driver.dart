@@ -28,13 +28,50 @@ enum BpqPort {
 class BpqDriver implements MailDriver {
   BpqDriver(
     Transport transport, {
-    required this.port,
-    this.timeout = const Duration(seconds: 30),
+    required BpqPort port,
+    Duration timeout = const Duration(seconds: 30),
     DateTime Function()? clock,
     bool? startsBbs,
-    this.onStartsBbs,
-  })  : _session = LineSession(port == BpqPort.telnet ? TelnetFilter(transport) : transport),
-        _clock = clock ?? DateTime.now,
+    void Function(bool? startsBbs)? onStartsBbs,
+  }) : this._(
+          transport,
+          port: port,
+          radio: false,
+          timeout: timeout,
+          clock: clock ?? DateTime.now,
+          startsBbs: startsBbs,
+          onStartsBbs: onStartsBbs,
+        );
+
+  /// Talks to a LinBPQ BBS over AX.25. Login is by callsign only, with no
+  /// password. The transport has already sent any post-connect command and
+  /// waited for the BBS prompt.
+  BpqDriver.radio(
+    Transport transport, {
+    Duration timeout = const Duration(seconds: 30),
+    DateTime Function()? clock,
+  }) : this._(
+          transport,
+          port: BpqPort.fbb,
+          radio: true,
+          timeout: timeout,
+          clock: clock ?? DateTime.now,
+          startsBbs: null,
+          onStartsBbs: null,
+        );
+
+  BpqDriver._(
+    Transport transport, {
+    required this.port,
+    required bool radio,
+    required this.timeout,
+    required DateTime Function() clock,
+    required bool? startsBbs,
+    required this.onStartsBbs,
+  })  : _radio = radio,
+        _session = LineSession(radio ? transport : (port == BpqPort.telnet ? TelnetFilter(transport) : transport)),
+        // ignore: prefer_initializing_formals
+        _clock = clock,
         // ignore: prefer_initializing_formals
         _startsBbs = startsBbs;
 
@@ -42,6 +79,10 @@ class BpqDriver implements MailDriver {
   final Duration timeout;
   final LineSession _session;
   final DateTime Function() _clock;
+  final bool _radio;
+
+  /// True when this driver talks over AX.25 rather than TCP.
+  bool get overRadio => _radio;
 
   /// The BBS prompt line, learned at login, including its CR.
   String? _prompt;
@@ -322,6 +363,13 @@ class BpqDriver implements MailDriver {
 
   @override
   Future<void> logIn({required String user, required String password, required String name}) async {
+    if (_radio) {
+      // AX.25 login is by callsign only: no user name or password is sent.
+      // The transport has already sent any post-connect command and waited
+      // for the BBS prompt; the greeting is buffered for us to read.
+      await _finishLogin(name);
+      return;
+    }
     if (port == BpqPort.telnet) {
       final String greeting;
       try {
@@ -364,6 +412,12 @@ class BpqDriver implements MailDriver {
       await _enterBbs();
     }
 
+    await _finishLogin(name);
+  }
+
+  /// Reads the BBS greeting up to its prompt, answers a first-time name
+  /// prompt, and learns the prompt line and BBS callsign.
+  Future<void> _finishLogin(String name) async {
     String text;
     var abandoned = false;
     try {

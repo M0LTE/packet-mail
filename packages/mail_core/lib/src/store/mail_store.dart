@@ -11,12 +11,31 @@ class MailStore extends _$MailStore {
   MailStore(super.executor);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) => m.createAll(),
         onUpgrade: (m, from, to) async {
+          // Add the radio columns before the version 6 connections rebuild:
+          // that migration copies every current column.
+          if (from < 12) {
+            if (await _lacksColumn('connections', 'link_kind')) await m.addColumn(connections, connections.linkKind);
+            if (await _lacksColumn('connections', 'ble_device_id')) {
+              await m.addColumn(connections, connections.bleDeviceId);
+            }
+            if (await _lacksColumn('connections', 'kiss_host')) await m.addColumn(connections, connections.kissHost);
+            if (await _lacksColumn('connections', 'kiss_port')) await m.addColumn(connections, connections.kissPort);
+            if (await _lacksColumn('connections', 'bbs_callsign')) {
+              await m.addColumn(connections, connections.bbsCallsign);
+            }
+            if (await _lacksColumn('connections', 'digipeaters')) {
+              await m.addColumn(connections, connections.digipeaters);
+            }
+            if (await _lacksColumn('connections', 'connect_command')) {
+              await m.addColumn(connections, connections.connectCommand);
+            }
+          }
           if (from < 2) await m.createTable(sentListings);
           if (from < 3) await m.addColumn(outgoingRecipients, outgoingRecipients.knownTop);
           if (from < 4) await m.createTable(blockedStations);

@@ -26,4 +26,15 @@ void main() {
     expect(describe(BbsError(BbsErrorKind.wrongPort, 'This looks like the telnet port.')),
         'This looks like the telnet port.');
   });
+
+  test('radio connection failures are one plain line each', () {
+    expect(describe(const RadioLinkException(RadioProblem.refused)),
+        'The BBS refused the connection. Check the callsign and try again.');
+    expect(describe(const RadioLinkException(RadioProblem.noAnswer)),
+        'No answer. Check the callsign, digipeater path and that the radio is on.');
+    expect(describe(const RadioLinkException(RadioProblem.linkLost)),
+        'The radio link was lost. Check the radio and try again.');
+    expect(describe(const RadioLinkException(RadioProblem.bluetoothOff)),
+        'Bluetooth is off. Turn Bluetooth on and try again.');
+  });
 }

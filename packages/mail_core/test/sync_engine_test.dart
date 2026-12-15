@@ -219,13 +219,14 @@ void main() {
   late int conn;
   var clock = now;
 
-  Future<int> addConnection({String download = 'onOpen', String name = 'GB7RDG'}) =>
+  Future<int> addConnection({String download = 'onOpen', String name = 'GB7RDG', String linkKind = 'tcp'}) =>
       db.into(db.connections).insert(ConnectionsCompanion.insert(
             name: name,
             bbsType: 'bpq',
             portKind: 'fbb',
             loginName: 'tf',
             personalDownload: Value(download),
+            linkKind: Value(linkKind),
           ));
 
   setUp(() async {
@@ -699,6 +700,23 @@ void main() {
       expect((await message(10)).body, 'Body text');
     });
 
+    test('over radio, atSync downloads no bodies at sync; opening downloads one', () async {
+      conn = await addConnection(download: 'atSync', name: 'Radio', linkKind: 'kissTcp');
+      bbs
+        ..addPersonal(10)
+        ..addPersonal(11);
+      final r = await engine.sync(conn);
+      expect(r.ok, isTrue);
+      expect((await messages()).every((m) => m.body == null), isTrue);
+      expect(reads(bbs), isEmpty);
+      expect(bbs.personal[10]!.header.status, 'N');
+
+      expect(await engine.openMessage((await message(10)).id), 'Body text');
+      expect(reads(bbs), ['read 10']);
+      expect([(await message(10)).body, (await message(11)).body], ['Body text', null]);
+      expect(bbs.personal[10]!.header.status, 'Y');
+    });
+
     test('opening downloads the body once and marks it read', () async {
       bbs.addPersonal(10);
       await engine.sync(conn);
@@ -874,6 +892,23 @@ void main() {
       expect((await message(21)).body, isNull);
       expect((await message(20)).type, 'bulletin');
       expect((await message(20)).bid, '20_GB7BPQ');
+    });
+
+    test('over radio, headers list everything and subscribed bodies wait until opened', () async {
+      conn = await addConnection(download: 'atSync', name: 'Radio', linkKind: 'tdbl1');
+      await subscribe(category: 'WX');
+      bbs
+        ..addBulletin(20, to: 'WX', at: 'GBR')
+        ..addBulletin(21, to: 'ALL', at: 'WW');
+      final r = await engine.sync(conn);
+      expect(r.newBulletins, 2);
+      expect((await message(20)).body, isNull);
+      expect((await message(21)).body, isNull);
+      expect(reads(bbs), isEmpty);
+
+      expect(await engine.openMessage((await message(20)).id), 'Bulletin 20');
+      expect(reads(bbs), ['read 20']);
+      expect([(await message(20)).body, (await message(21)).body], ['Bulletin 20', null]);
     });
 
     test('subscriptions match on category, area, both or neither', () async {

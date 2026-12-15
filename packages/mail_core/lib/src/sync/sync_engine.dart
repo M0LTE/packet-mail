@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:ax25/ax25.dart';
 import 'package:drift/drift.dart';
 
 import '../address.dart';
@@ -9,7 +10,9 @@ import '../driver.dart';
 import '../message.dart';
 import '../problems.dart';
 import '../store/mail_store.dart';
+import '../transport/ax25_transport.dart';
 import '../transport/line_session.dart';
+import '../transport/radio_connection.dart';
 
 /// Returns a driver that is connected and logged in for [connection]. If it
 /// fails, it must clean up after itself and throw.
@@ -213,11 +216,13 @@ class SyncEngine {
       await _resolveHeldElsewhere(driver, connection, s);
       await _applyKills(driver, connection, s);
       await _listPersonal(driver, connection, s);
-      if (connection.personalDownload == 'atSync') await _downloadPersonal(driver, connection);
+      // Over radio only headers are fetched at sync; bodies wait until opened.
+      final radio = connection.isRadio;
+      if (!radio && connection.personalDownload == 'atSync') await _downloadPersonal(driver, connection);
       if (driver.capabilities.contains(DriverCapability.listSent)) await _listSent(driver, connection);
       if (driver.capabilities.contains(DriverCapability.bulletins)) {
         await _listBulletins(driver, connection, s);
-        await _downloadSubscribed(driver, connection, s);
+        if (!radio) await _downloadSubscribed(driver, connection, s);
       }
     } catch (e) {
       final first = connection == null ? null : (await store.addressesOf(connection.id)).firstOrNull;
@@ -1078,6 +1083,10 @@ String describeError(Object e) => switch (e) {
       SessionClosed() => 'The BBS hung up.',
       SocketException() => 'The connection to the BBS dropped.',
       TimeoutException() => 'No answer in time.',
+      RadioLinkException(:final problem) => describeRadioProblem(problem),
+      Ax25ConnectRefused() => describeRadioProblem(RadioProblem.refused),
+      Ax25ConnectTimedOut() => describeRadioProblem(RadioProblem.noAnswer),
+      Ax25ConnectClosed() => describeRadioProblem(RadioProblem.linkLost),
       _ => 'Something went wrong talking to the BBS: $e',
     };
 
