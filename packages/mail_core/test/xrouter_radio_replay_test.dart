@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:mail_core/mail_core.dart';
@@ -60,4 +62,54 @@ void main() {
     expect((await d.read(2)).body, 'Radio bulletin body.');
     await d.disconnect();
   });
+
+  test('radio disconnect sends one B and stops at Logged off even if a node banner follows', () async {
+    final t = _LogoutScript();
+    final d = radioDriver(t);
+    await d.logIn(user: 'Q0USR', password: '', name: 'Radio User');
+    await d.disconnect();
+    expect(t.writes, ['NP 0\r', 'LC\r', 'B\r']);
+    expect(t.bWrites, 1);
+  });
+}
+
+/// Answers a login and logout on the radio path. After `B` it sends both
+/// `Logged off` and a node welcome banner; a TCP-style second `B` would be
+/// recorded and fail the assertion.
+class _LogoutScript implements Transport {
+  static const _prompt = '[0] B,H,I,J,K,KM,L,LM,LN,M,N,R,SB,SP,SR,U,? >\r';
+  final _rx = StreamController<List<int>>();
+  final writes = <String>[];
+  var bWrites = 0;
+
+  _LogoutScript() {
+    _rx.add(latin1.encode('[XR-505p-BFHM\$]\rWelcome to Q0XR\'s PMS\r\r$_prompt'));
+  }
+
+  @override
+  Stream<List<int>> get incoming => _rx.stream;
+
+  @override
+  Future<void> write(List<int> bytes, {bool secret = false}) async {
+    final line = latin1.decode(bytes);
+    writes.add(line);
+    switch (line) {
+      case 'NP 0\r':
+        _rx.add(latin1.encode('Pagination is OFF\r\r$_prompt'));
+      case 'LC\r':
+        _rx.add(latin1.encode("Bulletin Categories matching '*':\r\r$_prompt"));
+      case 'B\r':
+        bWrites++;
+        if (bWrites == 1) {
+          _rx.add(latin1.encode('  - Logged off\r\rQ0XR:XRTEST} Welcome back\r'));
+        } else {
+          _rx.add(latin1.encode('Goodbye\r'));
+        }
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    if (!_rx.isClosed) await _rx.close();
+  }
 }

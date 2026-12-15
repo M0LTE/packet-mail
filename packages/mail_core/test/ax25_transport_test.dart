@@ -52,6 +52,7 @@ class _RecordingModem implements Modem {
   _RecordingModem(this._inner);
   final Modem _inner;
   final frames = <Ax25Frame>[];
+  int closeCalls = 0;
   bool get isClosed => (_inner as FakeModem).isClosed;
 
   @override
@@ -99,7 +100,71 @@ class _RecordingModem implements Modem {
   List<LinkStateEvent> snapshot() => _inner.snapshot();
 
   @override
-  Future<void> close() => _inner.close();
+  Future<void> close() {
+    closeCalls++;
+    return _inner.close();
+  }
+}
+
+/// Wraps a fake modem and lets a test end its event stream without closing it.
+class _EndingModem implements Modem {
+  _EndingModem(this._inner) {
+    _sub = _inner.events.listen(_events.add, onDone: _events.close);
+  }
+
+  final FakeModem _inner;
+  final _events = StreamController<ModemEvent>.broadcast();
+  late final StreamSubscription<ModemEvent> _sub;
+  int closeCalls = 0;
+  bool get isClosed => _inner.isClosed;
+
+  void endEvents() {
+    unawaited(_sub.cancel());
+    if (!_events.isClosed) unawaited(_events.close());
+  }
+
+  @override
+  ModemCapabilities get capabilities => _inner.capabilities;
+
+  @override
+  Stream<ModemEvent> get events => _events.stream;
+
+  @override
+  IdentityResult setIdentity(String callsign) => _inner.setIdentity(callsign);
+
+  @override
+  SendAnswer send(
+    List<int> datagram, {
+    required LinkAddress to,
+    required LinkAddress from,
+    required int protocol,
+    required int tag,
+    bool reportWanted = false,
+    SendPriority priority = SendPriority.ordinary,
+  }) => _inner.send(
+    datagram,
+    to: to,
+    from: from,
+    protocol: protocol,
+    tag: tag,
+    reportWanted: reportWanted,
+    priority: priority,
+  );
+
+  @override
+  int cancelTag(int tag) => _inner.cancelTag(tag);
+
+  @override
+  int cancelAddress(LinkAddress address) => _inner.cancelAddress(address);
+
+  @override
+  List<LinkStateEvent> snapshot() => _inner.snapshot();
+
+  @override
+  Future<void> close() {
+    closeCalls++;
+    return _inner.close();
+  }
 }
 
 class _Rig {
@@ -261,21 +326,20 @@ void main() {
     }
     expect(error, isA<RadioLinkException>().having((e) => e.problem, 'problem', RadioProblem.noAnswer));
     expect(rig.clientModem.isClosed, isTrue);
+    expect(rig.clientModem.closeCalls, greaterThan(0));
   });
 
-  test('a refused AX.25 connection is a refused failure', () async {
+  test('a refused AX.25 connection is a refused failure and closes the station and modem', () async {
     final clock = FakeClock();
-    final client = FakeModem(
-      clock: clock,
-      airtime: const Duration(milliseconds: 20),
-      capabilities: ModemCapabilities.plainModem,
+    final client = _RecordingModem(
+      FakeModem(clock: clock, airtime: const Duration(milliseconds: 20), capabilities: ModemCapabilities.plainModem),
     );
     final serverModem = FakeModem(
       clock: clock,
       airtime: const Duration(milliseconds: 20),
       capabilities: ModemCapabilities.plainModem,
     );
-    client.pairWith(serverModem);
+    (client._inner as FakeModem).pairWith(serverModem);
     // Server station does not listen: the peer answers SABM with DM.
     final server = Ax25Station(serverModem, callsign: bbs, clock: clock, options: radioLinkOptions);
     addTearDown(server.close);
@@ -291,6 +355,41 @@ void main() {
       drive(clock, future),
       throwsA(isA<RadioLinkException>().having((e) => e.problem, 'problem', RadioProblem.refused)),
     );
+    expect(client.isClosed, isTrue);
+    expect(client.closeCalls, greaterThan(0));
+  });
+
+  test('a closed connect is link lost and closes the station and modem', () async {
+    final clock = FakeClock();
+    final client = _EndingModem(
+      FakeModem(clock: clock, airtime: const Duration(milliseconds: 20), capabilities: ModemCapabilities.plainModem),
+    );
+    final serverModem = FakeModem(
+      clock: clock,
+      airtime: const Duration(milliseconds: 20),
+      capabilities: ModemCapabilities.plainModem,
+    );
+    client._inner.pairWith(serverModem);
+    final server = Ax25Station(serverModem, callsign: bbs, clock: clock, options: radioLinkOptions);
+    addTearDown(server.close);
+    final connecting = Ax25Transport.connect(
+      modem: client,
+      local: local,
+      remote: bbs,
+      timeout: const Duration(seconds: 5),
+      clock: clock,
+    );
+    Object? error;
+    unawaited(connecting.then((_) {}, onError: (Object e) => error = e));
+    // The modem's event stream ends before the connection completes.
+    client.endEvents();
+    for (var i = 0; i < 20 && error == null; i++) {
+      clock.advance(const Duration(milliseconds: 20));
+      await settle();
+    }
+    expect(error, isA<RadioLinkException>().having((e) => e.problem, 'problem', RadioProblem.linkLost));
+    expect(client.isClosed, isTrue);
+    expect(client.closeCalls, greaterThan(0));
   });
 
   test('a modem closing under an open session surfaces as link lost', () async {

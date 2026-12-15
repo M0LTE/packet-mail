@@ -94,6 +94,7 @@ Added 2026-10-29 (#49). XRouter's built-in mailbox (its PMS) over the node's tel
 - **Sent:** the BBS's list of mail from us (`L< OURCALL`, personal and bulletins) merged with the phone's own sent copies, matched on the BBS number recorded at send, then BID. Each copy shows its BBS status in plain words; bodies download on open.
 - **Bulletins:** headers for everything listed; bodies for subscribed categories. Never killed on the BBS.
 - **On the LAN** everything subscribed is fetched in one go. The sync engine fetches headers and bodies as separate steps, so a slow radio link can fetch bodies only when opened.
+- **Over radio** sync lists headers only. Personal mail and subscribed bulletin bodies are not downloaded at sync, even when personal mail is set to download everything at sync; that setting applies to LAN. A body downloads when the message is opened, so bulletin bodies never download unless opened. The connection kind sets this, not a setting.
 - **Sync** runs on opening the app, on pull-to-refresh and after sending.
 
 ## Addressing

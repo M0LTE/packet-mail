@@ -94,20 +94,25 @@ class Ax25Transport implements Transport {
     final p = prompt ?? defaultAx25BbsPrompt;
     final c = clock ?? SystemClock();
     final station = Ax25Station(modem, callsign: local, clock: c, options: options);
+    Future<void> cleanup() async {
+      await station.close().catchError((_) {});
+      await modem.close().catchError((_) {});
+    }
+
     Ax25Session session;
     try {
       session = await station.connect(remote, via: via);
     } on Ax25ConnectRefused catch (e) {
-      await station.close().catchError((_) {});
+      await cleanup();
       throw RadioLinkException(RadioProblem.refused, e.message);
     } on Ax25ConnectTimedOut catch (e) {
-      await station.close().catchError((_) {});
+      await cleanup();
       throw RadioLinkException(RadioProblem.noAnswer, e.message);
     } on Ax25ConnectClosed catch (e) {
-      await station.close().catchError((_) {});
+      await cleanup();
       throw RadioLinkException(RadioProblem.linkLost, e.message);
     } catch (_) {
-      await station.close().catchError((_) {});
+      await cleanup();
       rethrow;
     }
     final transport = Ax25Transport._(session, station, c);
@@ -225,6 +230,7 @@ class Ax25Transport implements Transport {
     _promptTimer = null;
     final ready = _ready;
     if (ready != null && !ready.isCompleted) {
+      ready.future.ignore();
       ready.completeError(const RadioLinkException(RadioProblem.linkLost));
     }
     try {
