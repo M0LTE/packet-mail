@@ -1,0 +1,3 @@
+- Radio connections now use the published AX.25 library, with more reliable timing on KISS links.
+- Mail over packet radio, no internet needed: add a Radio connection under Settings, Connections.
+- Links: a TIDRADIO TD-BL-1 on a radio running PACKET/P, a Bluetooth KISS TNC, or a KISS TNC on your network.
