@@ -36,29 +36,26 @@ packages:
   ax25:
     dependency: "direct dev"
     description:
-      path: "packages/ax25"
-      ref: "51d315c48b9d32afec56a530f7fc9c2ada37b77d"
-      resolved-ref: "51d315c48b9d32afec56a530f7fc9c2ada37b77d"
-      url: "https://github.com/packet-net/ax25-dart.git"
-    source: git
+      name: ax25
+      sha256: "099cc4566e5041e5c88553108d3e82dc7d7bd12ae10464561f6af84423779687"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.1.0"
   ax25_ble:
     dependency: "direct main"
     description:
-      path: "packages/ax25_ble"
-      ref: "51d315c48b9d32afec56a530f7fc9c2ada37b77d"
-      resolved-ref: "51d315c48b9d32afec56a530f7fc9c2ada37b77d"
-      url: "https://github.com/packet-net/ax25-dart.git"
-    source: git
+      name: ax25_ble
+      sha256: "0819238bb1ba73a63a94ff3aa57ec6678272be93ef6a50a98e00208655bb374e"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.1.0"
   ax25sdl:
     dependency: transitive
     description:
-      path: "spec/dart"
-      ref: "8453fcad5f174ea2e53b71e788c70b87a216181a"
-      resolved-ref: "8453fcad5f174ea2e53b71e788c70b87a216181a"
-      url: "https://github.com/packet-net/ax25sdl.git"
-    source: git
+      name: ax25sdl
+      sha256: "5078d9b53daa4496178ae03c8ef4ba9ba8890e5306b3c443cffb907435e923ef"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.1.0"
   bluez:
     dependency: transitive
@@ -574,11 +571,10 @@ packages:
   modem_host:
     dependency: "direct main"
     description:
-      path: "packages/modem_host"
-      ref: "51d315c48b9d32afec56a530f7fc9c2ada37b77d"
-      resolved-ref: "51d315c48b9d32afec56a530f7fc9c2ada37b77d"
-      url: "https://github.com/packet-net/ax25-dart.git"
-    source: git
+      name: modem_host
+      sha256: "5e7d410d51fc925dcd458986d572156545b5a8f3c2c51ac0eb7fd9c5f378ef14"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.1.0"
   native_toolchain_c:
     dependency: transitive

@@ -17,18 +17,10 @@ dependencies:
   flutter:
     sdk: flutter
 
-  ax25_ble:
-    git:
-      url: https://github.com/packet-net/ax25-dart.git
-      ref: 51d315c48b9d32afec56a530f7fc9c2ada37b77d
-      path: packages/ax25_ble
+  ax25_ble: ^0.1.0
   cupertino_icons: ^1.0.8
   mail_core: any
-  modem_host:
-    git:
-      url: https://github.com/packet-net/ax25-dart.git
-      ref: 51d315c48b9d32afec56a530f7fc9c2ada37b77d
-      path: packages/modem_host
+  modem_host: ^0.1.0
   universal_ble: ^3.5.0
   flutter_riverpod: ^3.4.3
   flutter_secure_storage: ^11.2.0
@@ -51,11 +43,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  ax25:
-    git:
-      url: https://github.com/packet-net/ax25-dart.git
-      ref: 51d315c48b9d32afec56a530f7fc9c2ada37b77d
-      path: packages/ax25
+  ax25: ^0.1.0
   flutter_lints: ^6.0.0
 
 flutter:

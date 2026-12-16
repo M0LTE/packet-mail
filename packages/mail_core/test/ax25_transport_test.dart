@@ -48,15 +48,18 @@ Future<void> pumpFor(FakeClock clock, Duration duration) async {
   }
 }
 
-class _RecordingModem implements Modem {
+class _RecordingModem implements PacketModem {
   _RecordingModem(this._inner);
-  final Modem _inner;
+  final PacketModem _inner;
   final frames = <Ax25Frame>[];
   int closeCalls = 0;
   bool get isClosed => (_inner as FakeModem).isClosed;
 
   @override
   ModemCapabilities get capabilities => _inner.capabilities;
+
+  @override
+  Duration get now => _inner.now;
 
   @override
   Stream<ModemEvent> get events => _inner.events;
@@ -107,7 +110,7 @@ class _RecordingModem implements Modem {
 }
 
 /// Wraps a fake modem and lets a test end its event stream without closing it.
-class _EndingModem implements Modem {
+class _EndingModem implements PacketModem {
   _EndingModem(this._inner) {
     _sub = _inner.events.listen(_events.add, onDone: _events.close);
   }
@@ -125,6 +128,9 @@ class _EndingModem implements Modem {
 
   @override
   ModemCapabilities get capabilities => _inner.capabilities;
+
+  @override
+  Duration get now => _inner.now;
 
   @override
   Stream<ModemEvent> get events => _events.stream;

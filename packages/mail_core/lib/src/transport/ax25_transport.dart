@@ -54,7 +54,7 @@ const radioLinkOptions = Ax25LinkOptions(
 
 /// A [Transport] over one connected AX.25 session to a BBS.
 ///
-/// The [Modem] is injected, so `mail_core` stays free of Flutter and Bluetooth
+/// The [PacketModem] is injected, so `mail_core` stays free of Flutter and Bluetooth
 /// code. [connect] builds the station from our callsign, connects to the BBS
 /// callsign through the digipeater path, sends the optional post-connect
 /// command and waits for the BBS prompt before handing the byte stream to a
@@ -80,7 +80,7 @@ class Ax25Transport implements Transport {
   /// Throws [RadioLinkException] for a refused connection, no answer, a lost
   /// link or a rejected command.
   static Future<Ax25Transport> connect({
-    required Modem modem,
+    required PacketModem modem,
     required Callsign local,
     required Callsign remote,
     List<Callsign> via = const [],
@@ -308,7 +308,7 @@ Future<Ax25Transport> connectKissTcp({
 /// Opens an [Ax25Transport] over an already constructed [modem]. Used for
 /// KISS-over-BLE links created by the app, keeping Flutter out of mail_core.
 Future<Ax25Transport> connectAx25({
-  required Modem modem,
+  required PacketModem modem,
   required Callsign local,
   required Callsign remote,
   List<Callsign> via = const [],
