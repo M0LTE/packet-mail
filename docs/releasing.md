@@ -46,6 +46,12 @@ The version name and build number come from `pubspec.yaml` at the tagged commit.
 
 Before uploading, the "Check TestFlight" and "Check Google Play" jobs ask App Store Connect and Google Play whether they already have this build. If one does, that store's build is promoted instead of uploaded (see "Test first").
 
+## Dependency bumps
+
+The "Dependency upgrades" workflow runs daily (and by hand) to keep pub.dev dependencies current. It runs `flutter pub upgrade` at the root and in `packages/mail_core`, tries moving the `ax25`, `modem_host` and `ax25_ble` constraints to the newest published version even across a 0.x minor, then runs `flutter analyze`, `flutter test` and `dart test`. If all pass and something changed, it commits the pubspec and lockfile changes to `master` as `github-actions[bot]`, with the old and new versions in the commit message. It never changes the app version or tags. If the preferred attempt fails it retries within the existing constraints; if that fails too it commits nothing and opens or updates one issue titled "Dependency upgrade failing" with the failing step and versions tried.
+
+Releases still need Tom: the workflow only commits to `master` and never tags or releases.
+
 ## Checking the upload
 
 Open the tag's run: `gh run list -R m0lte/packet-mail -b v0.3.0`, then `gh run view <id> --log`, or find it in the Actions tab. A green "Upload to TestFlight" job means Apple has the build, and a green "Submit to the App Store" job means it is in review. It then shows in App Store Connect under TestFlight, as Processing until Apple is done.
