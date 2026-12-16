@@ -46,6 +46,14 @@ The version name and build number come from `pubspec.yaml` at the tagged commit.
 
 Before uploading, the "Check TestFlight" and "Check Google Play" jobs ask App Store Connect and Google Play whether they already have this build. If one does, that store's build is promoted instead of uploaded (see "Test first").
 
+## Dependency bumps
+
+The "Dependency upgrades" workflow runs daily (and by hand) to keep `ax25`, `modem_host` and `ax25_ble` current, along with whatever those packages need, including `ax25sdl` through `ax25`'s lockfile entry. It leaves other dependencies alone, so native plugins and sqlite3 do not move unattended (store builds and F-Droid's rule against downloaded binaries depend on that). It tries moving the three constraints to the newest published version even across a 0.x minor and runs `flutter pub upgrade ax25 modem_host ax25_ble ax25sdl` at the root and in `packages/mail_core`, then runs `flutter analyze`, `flutter test`, `dart test` and a debug Android build (`flutter build apk --debug`). If all pass and something changed, it commits the pubspec and lockfile changes to `master` as `github-actions[bot]`, with the old and new versions in the commit message. It never changes the app version or tags.
+
+If moving a constraint fails but the within-constraint upgrade passes, it commits that upgrade and opens or updates an issue named like "ax25 0.2.0 needs work" with the failing step and the last 50 log lines. When more than one constraint moved, it retries each moved package alone to find which one is blocked. Opening a new "<package> <version> needs work" issue closes older open "<package> * needs work" issues for the same package, and a blocked issue closes when a later run moves to that version green. If both attempts fail it commits nothing and opens or updates one issue titled "Dependency upgrade failing". Commits made by the workflow's `github-actions[bot]` token do not trigger CI on `master`; the next human push or the release commit runs full CI.
+
+Releases still need Tom: the workflow only commits to `master` and never tags or releases.
+
 ## Checking the upload
 
 Open the tag's run: `gh run list -R m0lte/packet-mail -b v0.3.0`, then `gh run view <id> --log`, or find it in the Actions tab. A green "Upload to TestFlight" job means Apple has the build, and a green "Submit to the App Store" job means it is in review. It then shows in App Store Connect under TestFlight, as Processing until Apple is done.
