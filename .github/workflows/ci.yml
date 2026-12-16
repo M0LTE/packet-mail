@@ -41,7 +41,7 @@ jobs:
           read_version() { sed -n -E 's/^version:[[:space:]]*([^[:space:]#]+).*/\1/p'; }
           line=$(read_version < pubspec.yaml)
           name=${line%%+*}; code=${line#*+}
-          # test-v1.2.3 is a test release of 1.2.3: TestFlight and Google Play closed testing only.
+          # test-v1.2.3 is a test release of 1.2.3: TestFlight and Google Play open testing only.
           test=false
           case "$REL_TAG" in test-*) test=true ;; esac
           if [ -n "$REL_TAG" ]; then
@@ -541,7 +541,7 @@ jobs:
     env:
       PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
       BUILD: ${{ needs.version.outputs.code }}
-      # A test release goes to closed testing. A release of a build already on Google Play from
+      # A test release goes to open testing. A release of a build already on Google Play from
       # its test release promotes that build to production; otherwise the bundle goes straight there.
       MODE: ${{ needs.version.outputs.test == 'true' && 'test' || (needs.stores-play.outputs.build == 'uploaded' && 'promote' || 'upload') }}
     steps:
@@ -578,8 +578,8 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: m0lte.packetmail
           releaseFiles: bundle/app-release.aab
-          # alpha is the closed testing track.
-          tracks: ${{ env.MODE == 'test' && 'alpha' || 'production' }}
+          # beta is the open testing track.
+          tracks: ${{ env.MODE == 'test' && 'beta' || 'production' }}
           status: completed
           whatsNewDirectory: whatsnew
       - name: Promote the test release's build to production
