@@ -14,8 +14,13 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 MANAGED=(ax25 modem_host ax25_ble)
+UPGRADE_PACKAGES=(ax25 modem_host ax25_ble ax25sdl)
 declare -A LATEST=()
 MOVED=()
+BLOCKED_PKGS=()
+declare -A BLOCKED_LOG=()
+declare -A BLOCKED_STEP=()
+declare -A BLOCKED_LOCK=()
 FAILED_STEP=""
 ORIGINAL_CONSTRAINTS=""
 
@@ -72,16 +77,23 @@ apply_newest_constraints() {
   done
 }
 
+apply_constraint_for_pkg() {
+  local pkg="$1" file
+  for file in pubspec.yaml packages/mail_core/pubspec.yaml; do
+    set_constraint "$file" "$pkg" "${LATEST[$pkg]}" > /dev/null
+  done
+}
+
 pub_upgrade() {
   local log="$1"
-  echo "== flutter pub upgrade ${MANAGED[*]} (root) ==" >> "$log"
-  if ! (cd "$ROOT" && flutter pub upgrade "${MANAGED[@]}") >> "$log" 2>&1; then
-    FAILED_STEP="flutter pub upgrade ${MANAGED[*]} (root)"
+  echo "== flutter pub upgrade ${UPGRADE_PACKAGES[*]} (root) ==" >> "$log"
+  if ! (cd "$ROOT" && flutter pub upgrade "${UPGRADE_PACKAGES[@]}") >> "$log" 2>&1; then
+    FAILED_STEP="flutter pub upgrade ${UPGRADE_PACKAGES[*]} (root)"
     return 1
   fi
-  echo "== flutter pub upgrade ${MANAGED[*]} (packages/mail_core) ==" >> "$log"
-  if ! (cd "$ROOT/packages/mail_core" && flutter pub upgrade "${MANAGED[@]}") >> "$log" 2>&1; then
-    FAILED_STEP="flutter pub upgrade ${MANAGED[*]} (packages/mail_core)"
+  echo "== flutter pub upgrade ${UPGRADE_PACKAGES[*]} (packages/mail_core) ==" >> "$log"
+  if ! (cd "$ROOT/packages/mail_core" && flutter pub upgrade "${UPGRADE_PACKAGES[@]}") >> "$log" 2>&1; then
+    FAILED_STEP="flutter pub upgrade ${UPGRADE_PACKAGES[*]} (packages/mail_core)"
     return 1
   fi
 }
@@ -144,9 +156,19 @@ if path.startswith("HEAD:"):
     text = subprocess.check_output(["git", "show", path], text=True)
 else:
     text = open(path).read()
-pat = re.compile(r'^\s*' + re.escape(pkg) + r':[ \t]*([^\s#]+)', re.M)
+pat = re.compile(r'^\s*' + re.escape(pkg) + r':[ \t]*(.*)$', re.M)
 m = pat.search(text)
-print(m.group(1) if m else "absent")
+if not m:
+    print("absent")
+else:
+    value = m.group(1).strip()
+    if value[:1] in ('"', "'"):
+        quote = value[0]
+        end = value.find(quote, 1)
+        value = value[1:end] if end != -1 else value[1:]
+    else:
+        value = re.split(r'\s+#', value, maxsplit=1)[0].strip()
+    print(value if value else "absent")
 PY
 }
 
@@ -213,16 +235,42 @@ PY
   } > "$out"
 }
 
-find_open_issue() {
-  local title="$1"
-  gh issue list -R "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title |
+list_open_issues() {
+  gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" |
     python3 -c '
 import json, sys
-for issue in json.load(sys.stdin):
-    if issue["title"] == sys.argv[1]:
+pages = json.load(sys.stdin)
+for page in pages:
+    for issue in page:
+        if "pull_request" not in issue:
+            print(json.dumps({"number": issue["number"], "title": issue["title"]}))
+'
+}
+
+find_open_issue() {
+  local title="$1"
+  list_open_issues | python3 -c '
+import json, sys
+wanted = sys.argv[1]
+for line in sys.stdin:
+    issue = json.loads(line)
+    if issue["title"] == wanted:
         print(issue["number"])
         break
 ' "$title"
+}
+
+find_open_issues_matching() {
+  local pattern="$1" exclude_title="$2"
+  list_open_issues | python3 -c '
+import json, re, sys
+pat = re.compile(sys.argv[1])
+exclude = sys.argv[2]
+for line in sys.stdin:
+    issue = json.loads(line)
+    if issue["title"] != exclude and pat.match(issue["title"]):
+        print(issue["number"])
+' "$pattern" "$exclude_title"
 }
 
 upsert_issue() {
@@ -280,12 +328,78 @@ report_general_issue() {
   upsert_issue "Dependency upgrade failing" "$body"
 }
 
-report_blocked_issues() {
-  local wide_log="$1" failed_step="$2" wide_lock="$3"
-  local pkg version title body
+identify_blocked_issues() {
+  local pkg log ok failed
+  BLOCKED_PKGS=()
+  if [ "${#MOVED[@]}" -le 1 ]; then
+    pkg="${MOVED[0]}"
+    BLOCKED_PKGS=("$pkg")
+    BLOCKED_LOG[$pkg]="$WIDE_LOG"
+    BLOCKED_STEP[$pkg]="$WIDE_FAILED_STEP"
+    BLOCKED_LOCK[$pkg]="$TMP/wide.lock"
+    return
+  fi
   for pkg in "${MOVED[@]}"; do
+    reset_files
+    apply_constraint_for_pkg "$pkg"
+    log="$TMP/single-$pkg.log"
+    : > "$log"
+    FAILED_STEP=""
+    ok=1
+    if ! pub_upgrade "$log"; then
+      ok=0
+    elif ! run_checks "$log"; then
+      ok=0
+    fi
+    failed="$FAILED_STEP"
+    cp pubspec.lock "$TMP/single-$pkg.lock"
+    if [ "$ok" = "1" ]; then
+      echo "Moving $pkg alone passed."
+    else
+      echo "Moving $pkg alone failed at: $failed"
+      BLOCKED_PKGS+=("$pkg")
+      BLOCKED_LOG[$pkg]="$log"
+      BLOCKED_STEP[$pkg]="$failed"
+      BLOCKED_LOCK[$pkg]="$TMP/single-$pkg.lock"
+    fi
+  done
+  reset_files
+  if [ "${#BLOCKED_PKGS[@]}" -eq 0 ]; then
+    echo "Each moved package passed alone; the combined move failed."
+    for pkg in "${MOVED[@]}"; do
+      BLOCKED_PKGS+=("$pkg")
+      BLOCKED_LOG[$pkg]="$WIDE_LOG"
+      BLOCKED_STEP[$pkg]="$WIDE_FAILED_STEP"
+      BLOCKED_LOCK[$pkg]="$TMP/wide.lock"
+    done
+  fi
+}
+
+close_other_blocked_issues() {
+  local pkg="$1" title="$2"
+  local pattern="^${pkg} .* needs work$"
+  if [ "$DRY_RUN" = "1" ]; then
+    echo "DRY RUN: would close other open \"$pkg ... needs work\" issues before \"$title\"."
+    return
+  fi
+  local nums num
+  nums="$(find_open_issues_matching "$pattern" "$title")"
+  for num in $nums; do
+    gh issue close "$num" -R "$GITHUB_REPOSITORY" \
+      --comment "Superseded by \"$title\". Run: ${RUN_URL:-unknown}."
+    echo "Closed issue #$num."
+  done
+}
+
+report_blocked_issues() {
+  local pkg version title body log failed lock
+  for pkg in "${BLOCKED_PKGS[@]}"; do
     version="${LATEST[$pkg]}"
     title="$pkg $version needs work"
+    log="${BLOCKED_LOG[$pkg]}"
+    failed="${BLOCKED_STEP[$pkg]}"
+    lock="${BLOCKED_LOCK[$pkg]}"
+    close_other_blocked_issues "$pkg" "$title"
     body="$TMP/blocked-$pkg.md"
     {
       echo "Moving $pkg to $version failed, while the within-constraint upgrade passed."
@@ -295,13 +409,16 @@ report_blocked_issues() {
         echo
       fi
       echo "- Package: $pkg $version"
-      echo "- Preferred attempt constraints: $(tried_new_constraints)"
-      echo "- Preferred attempt resolved: $(lock_versions "$wide_lock")"
-      echo "- Failed step: $failed_step"
+      echo "- Constraints tried: $(tried_new_constraints)"
+      echo "- Resolved: $(lock_versions "$lock")"
+      echo "- Failed step: $failed"
+      if [ "${#MOVED[@]}" -gt 1 ]; then
+        echo "- Found by retrying each moved package alone."
+      fi
       echo
-      echo "Preferred attempt output (last 50 lines):"
+      echo "Failure output (last 50 lines):"
       echo
-      tail -n 50 "$wide_log" | sed 's/^/    /'
+      tail -n 50 "$log" | sed 's/^/    /'
     } > "$body"
     upsert_issue "$title" "$body"
   done
@@ -318,8 +435,12 @@ report_push_failure() {
       echo
     fi
     echo "- Failed step: $failed_step"
-    echo "- Versions tried (preferred): $(tried_new_constraints)"
-    echo "- Versions tried (within constraints): $ORIGINAL_CONSTRAINTS"
+    if [ "$WIDE_RAN" = "1" ]; then
+      echo "- Versions tried (preferred): $(tried_new_constraints)"
+    fi
+    if [ "$NARROW_RAN" = "1" ]; then
+      echo "- Versions tried (within constraints): $ORIGINAL_CONSTRAINTS"
+    fi
     echo "- Resolved: $(lock_versions "$ROOT/pubspec.lock")"
     echo
     echo "Push output (last 50 lines):"
@@ -350,14 +471,7 @@ close_blocked_issues() {
     return
   fi
   local nums num
-  nums="$(gh issue list -R "$GITHUB_REPOSITORY" --state open --limit 100 --json number,title |
-    python3 -c '
-import json, re, sys
-pat = re.compile(sys.argv[1])
-for issue in json.load(sys.stdin):
-    if pat.match(issue["title"]):
-        print(issue["number"])
-' '^(ax25|modem_host|ax25_ble) .* needs work$')"
+  nums="$(find_open_issues_matching '^(ax25|modem_host|ax25_ble) .* needs work$' "")"
   for num in $nums; do
     gh issue close "$num" -R "$GITHUB_REPOSITORY" \
       --comment "Dependency upgrade to this version now passes in run ${RUN_URL:-unknown}."
@@ -373,6 +487,7 @@ done
 WIDE_RAN=0
 WIDE_FAILED=0
 WIDE_FAILED_STEP=""
+NARROW_RAN=0
 NARROW_FAILED_STEP=""
 FINAL_OK=0
 ATTEMPT=""
@@ -408,6 +523,7 @@ if [ "$FINAL_OK" != "1" ]; then
   if [ "$WIDE_RAN" = "1" ]; then
     reset_files
   fi
+  NARROW_RAN=1
   FAILED_STEP=""
   NARROW_OK=1
   if ! pub_upgrade "$NARROW_LOG"; then
@@ -453,10 +569,10 @@ if [ "$DRY_RUN" = "1" ]; then
   echo "DRY RUN: restored files; not committing or pushing."
 else
   if [ -n "$changed" ]; then
+    git config user.name "github-actions[bot]"
+    git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
     git add -- "${FILES[@]}"
-    git -c user.name="github-actions[bot]" \
-      -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-      commit --file "$TMP/commit-msg.txt"
+    git commit --file "$TMP/commit-msg.txt"
     if ! check_step "git pull --rebase origin master" "$ROOT" "$PUSH_LOG" \
       git pull --rebase origin master; then
       echo "git pull --rebase origin master failed."
@@ -473,7 +589,8 @@ else
 fi
 
 if [ "$WIDE_FAILED" = "1" ]; then
-  report_blocked_issues "$WIDE_LOG" "$WIDE_FAILED_STEP" "$TMP/wide.lock"
+  identify_blocked_issues
+  report_blocked_issues
 else
   close_blocked_issues
 fi
