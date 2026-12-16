@@ -1,0 +1,14 @@
+This build moves the radio code onto the published AX.25 library. Nothing new to see, but the radio behaviour underneath has changed, so please retest radio connections even if you tried 1.0.33.
+
+To try it:
+1. Settings, Connections, Add a connection, then choose Radio.
+2. Link: TD-BL-1 (a TIDRADIO adapter on a radio running PACKET/P), KISS over BLE (a Bluetooth KISS TNC such as a Mobilinkd), or KISS over TCP (the host and port of Dire Wolf, LinBPQ or similar). For Bluetooth, tap Device to choose it.
+3. BBS callsign: the BBS's own callsign, or the node's if the BBS sits behind a node prompt; then put the command that reaches the BBS, usually BBS, in Command after connect.
+4. Add digipeaters if you need them, save, and sync.
+
+Please tell us:
+- whether it connects and how long a sync takes, compared with 1.0.33 if you tried it;
+- which radio, adapter or TNC you used;
+- anything that went wrong, with Settings, Report a problem.
+
+Network connections should work exactly as before.
